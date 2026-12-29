@@ -1,6 +1,23 @@
-# Safari Bridge
+<div align="center">
+  <img src="extension/images/icon-256.png" width="128" alt="">
+  <h1>Safari Bridge</h1>
+  <p><b>让 Claude 操作你自己的 Safari。</b><br>用你登录着的 Claude 和它的订阅额度，不需要 API key。</p>
+  <p>
+    <a href="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml"><img src="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml/badge.svg" alt="自动检查"></a>
+    <img src="https://img.shields.io/badge/macOS-13%2B-1b7561" alt="macOS 13 以上">
+  </p>
+</div>
 
-让 Claude 操作你自己的 Safari，做法和 Claude in Chrome 类似：用的是你登录着的 Claude（桌面版或 Claude Code）和它的订阅额度，不需要 API key。
+![Claude 正在阅读一个网页，工具栏面板显示这个标签页已交给它](docs/hero.png)
+
+- **只看你给的**：默认只能用你交给它的标签页，和它自己打开的。
+- **随时喊停**：Claude 操作时，网页上会显示它在做什么，旁边就是「停止」按钮。
+- **不碰密码**：读取和填写工具会跳过密码、银行卡号和验证码的输入框。
+- **都在本机**：没有服务器，没有统计，安装时不下载任何东西。
+
+> **English:** Safari Bridge lets the Claude you are already signed in to (Claude Desktop or Claude Code) work in your own Safari, much like Claude in Chrome. It is a Safari web extension plus a small local MCP server; no API key is needed. Claude only sees the tabs you hand over and the ones it opens. Run `bash install.sh` on a Mac with Apple's Command Line Tools. The interface is in Chinese for now; translations are welcome.
+
+## 它怎么工作
 
 ```
 Claude 桌面版 / Claude Code  ⇄  本机小服务（MCP）  ⇄  Safari 扩展  ⇄  网页
@@ -31,10 +48,12 @@ Claude 桌面版 / Claude Code  ⇄  本机小服务（MCP）  ⇄  Safari 扩�
 
 ## 使用
 
-点工具栏上的 Safari Bridge 图标：
+点工具栏上的 Safari Bridge 图标，桥洞里的月亮亮着，就是连上了：
+
+![工具栏面板：已连接、没有连上、深色模式](docs/panel.png)
 
 - **把当前标签页交给 Claude**：它默认只看得到你交给它的标签页，和它自己打开的。
-- **允许 Claude 使用所有标签页**：省事，但它也就能看到你开着的一切。
+- **允许使用所有标签页**：省事，但它也就能看到你开着的一切。
 - **暂停**：立刻停手。Claude 操作时，网页底部也有「停止」按钮。
 
 Claude 能做的事：开关标签页、跳转、读网页结构和正文、查找、截图、点击、输入、填表、按键、滚动、等待、运行 JavaScript。
@@ -67,6 +86,10 @@ Claude 能做的事：开关标签页、跳转、读网页结构和正文、查�
 
 ## 开发
 
-- `extension/` 扩展，`server/server.py` 本机服务，`macos/` 装扩展用的外壳 App。
-- `bash tests/run.sh`：在 Chromium 里跑完整链路（需要 Node 和 Playwright）。
-- `node tests/webkit.js`：在 Linux 的 WebKit 引擎里跑页面脚本。
+欢迎提问题和改进，先看 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请照 [SECURITY.md](SECURITY.md) 私下报告。
+
+每次提交都会自动在 Chromium 里跑一遍完整链路，并在 macOS 15 上编译、安装一次。Safari 本身没法自动测试，README 里的图也是用 Chromium 生成的，和 Safari 里可能略有出入。
+
+---
+
+这是个人开源项目，与 Anthropic 和 Apple 无关，也没有得到它们的认可。Claude 是 Anthropic 的商标，Safari 和 macOS 是 Apple 的商标。

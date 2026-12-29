@@ -35,7 +35,7 @@ body { width: 320px; background: var(--bg); color: var(--text); font: 13px/1.5 -
 [data-state=on] .moon.low { fill-opacity: .8; }
 [data-state=on] .waves { animation: drift 5s ease-in-out infinite alternate; }
 [data-state=paused] .moon:not(.low) { fill: var(--moon); fill-opacity: .55; }
-:is([data-state=off], [data-state=standby], [data-state=warn]) :is(.rail, .deck) { opacity: .6; }
+:is([data-state=off], [data-state=standby], [data-state=warn]) .bridge { opacity: .6; }
 @keyframes drift { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
 
 /* --- Content --- */
