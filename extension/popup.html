@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>Safari Bridge</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+  <header>
+    <span id="dot" class="dot"></span>
+    <div><strong id="state">正在检查…</strong><p id="hint"></p></div>
+  </header>
+
+  <section id="tab">
+    <p class="label">当前标签页</p>
+    <p id="title" class="title"></p>
+    <button id="share" class="primary">把当前标签页交给 Claude</button>
+    <button id="access" hidden>允许扩展访问网站</button>
+  </section>
+
+  <section class="row">
+    <label for="all">允许 Claude 使用所有标签页<small>关闭时，它只能用你交给它的和它自己打开的</small></label>
+    <input id="all" type="checkbox" switch>
+  </section>
+
+  <footer>
+    <button id="pause">暂停</button>
+    <button id="claim" hidden>改用这个 Safari 个人资料</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Safari Bridge",
+  "description": "让这台 Mac 上的 Claude 操作你交给它的 Safari 标签页。",
+  "version": "1.0.0",
+  "icons": {
+    "48": "images/icon-48.png",
+    "96": "images/icon-96.png",
+    "128": "images/icon-128.png",
+    "256": "images/icon-256.png",
+    "512": "images/icon-512.png"
+  },
+  "background": {
+    "scripts": ["config.js", "background.js"],
+    "persistent": false
+  },
+  "action": {
+    "default_title": "Safari Bridge",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "images/toolbar-16.png",
+      "19": "images/toolbar-19.png",
+      "32": "images/toolbar-32.png",
+      "38": "images/toolbar-38.png"
+    }
+  },
+  "permissions": ["tabs", "scripting", "storage", "alarms", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:*"
+  }
+}

@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>测试商店</title>
+<style>body{font:16px sans-serif;margin:20px}.cover{position:fixed;inset:0;background:#0008;display:none}.pane{height:120px;overflow:auto;border:1px solid}.fake{cursor:pointer;display:inline-block;padding:6px;background:#eee}#tall{height:3000px}</style>
+<h1>欢迎来到 <em>测试商店</em></h1>
+<p>这是一段<b>普通</b>文字。</p>
+<nav aria-label="主菜单"><a href="second.html">第二页</a> <a href="second.html?new" target="_blank">新标签页打开</a> <a href="#" onclick="log('blocked');event.preventDefault()" target="_blank">脚本链接</a></nav>
+<button id="b1" onclick="log('clicked '+event.isTrusted)">加入购物车</button>
+<button disabled>不能点</button>
+<div class="fake" onclick="log('fake')">假按钮</div>
+<form id="f" onsubmit="event.preventDefault();log('submit '+new URLSearchParams(new FormData(f)))">
+<label>姓名 <input name="name"></label>
+<label for="mail">邮箱</label><input id="mail" name="mail" type="email" value="old@example.com">
+<label>密码 <input type="password" name="pw" value="hunter2"></label>
+<input name="card" autocomplete="cc-number" placeholder="卡号" value="4111">
+<select name="city" aria-label="城市"><option value="">请选择</option><option value="sh">上海</option><option value="bj">北京</option></select>
+<label><input type="checkbox" name="agree"> 同意条款</label>
+<label><input type="radio" name="size" value="s"> 小</label><label><input type="radio" name="size" value="l"> 大</label>
+<input type="date" name="day" aria-label="日期"><input type="number" name="n" aria-label="数量">
+<textarea name="note" placeholder="备注"></textarea><button>提交订单</button></form>
+<div id="ed" contenteditable="true" data-placeholder="写点什么"></div>
+<input id="react" aria-label="受控输入">
+<div id="host"></div>
+<iframe src="frame.html" title="内嵌" width="400" height="120"></iframe>
+<iframe id="cross" title="跨域" width="400" height="120"></iframe>
+<div class="pane" id="pane"><div style="height:900px">面板内容</div></div>
+<button onclick="document.querySelector('.cover').style.display='block'">打开遮罩</button><div class="cover">遮罩层</div>
+<button onclick="setTimeout(()=>{late.textContent='迟到的文字'},700)">稍后出现</button><p id="late"></p>
+<button onclick="setTimeout(()=>alert('hi'))">弹对话框</button>
+<button onclick="window.open('second.html?popup')">脚本开窗</button>
+<div style="display:none">隐藏的秘密文字</div>
+<div id="log"></div><div id="tall"></div><p>页面底部</p>
+<script>
+const log=t=>{document.getElementById('log').textContent+=t+'\n'};
+// The way React tracks a controlled input.
+{const el=document.getElementById('react');let tracked='';const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+Object.defineProperty(el,'value',{configurable:true,get(){return d.get.call(this)},set(v){tracked=v;d.set.call(this,v)}});
+el.addEventListener('input',()=>{const v=d.get.call(el);if(v!==tracked){tracked=v;log('react '+v)}})}
+{const r=document.getElementById('host').attachShadow({mode:'open'});r.innerHTML='<button>影子按钮</button>';r.querySelector('button').onclick=()=>log('shadow')}
+cross.src=location.origin.replace('localhost','127.0.0.1')+'/frame.html?cross';
+</script></html>

@@ -1,0 +1,122 @@
+#!/bin/bash
+# Builds Safari Bridge on this Mac, installs it, and registers it with Claude.
+# Nothing is downloaded. Run it again after changing anything, or to repair an installation.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+NAME="Safari Bridge"
+SUPPORT="$HOME/Library/Application Support/$NAME"
+DESKTOP_DIR="$HOME/Library/Application Support/Claude"
+PYTHON=/usr/bin/python3
+step() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+stop() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+
+step "1/5 检查环境"
+[ "$(uname)" = Darwin ] || stop "这个脚本要在 Mac 上运行。"
+if ! xcode-select -p >/dev/null 2>&1 || ! xcrun --find swiftc >/dev/null 2>&1; then
+  xcode-select --install >/dev/null 2>&1 || true
+  stop "还缺少苹果的命令行工具（Command Line Tools）。刚才应该弹出了安装窗口，装完后再运行一次本脚本。"
+fi
+SDK=$(xcrun --sdk macosx --show-sdk-path) || stop "找不到 macOS SDK。请运行 xcode-select --install 重装命令行工具。"
+"$PYTHON" -c 'import sys; sys.exit(sys.version_info < (3, 9))' || stop "$PYTHON 用不了。如果装了完整版 Xcode，请先打开一次并同意许可协议。"
+echo "macOS $(sw_vers -productVersion)，$(xcrun swiftc --version 2>/dev/null | head -1)"
+
+step "2/5 生成配对密钥"
+mkdir -p "$SUPPORT"
+chmod 700 "$SUPPORT"
+cp server/server.py "$SUPPORT/server.py"
+BUILD=$(mktemp -d)
+trap 'rm -rf "$BUILD"' EXIT
+APP="$BUILD/$NAME.app"
+APPEX="$APP/Contents/PlugIns/$NAME Extension.appex"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APPEX/Contents/MacOS"
+cp -R extension "$APPEX/Contents/Resources"
+# The token stays the same across installs, so Claude windows that are open keep working.
+BRIDGE_PORT="${PORT:-}" "$PYTHON" - "$SUPPORT/config.json" <<'PY'
+import json, os, secrets, sys
+path = sys.argv[1]
+try:
+    with open(path, encoding="utf-8") as handle:
+        config = json.load(handle)
+    assert len(config["token"]) >= 32
+except (OSError, ValueError, KeyError, TypeError, AssertionError):
+    config = {"token": secrets.token_hex(32), "port": 41928}
+if os.environ.get("BRIDGE_PORT"):
+    config["port"] = int(os.environ["BRIDGE_PORT"])
+with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as handle:
+    json.dump(config, handle)
+os.chmod(path, 0o600)
+print("端口 %d，密钥只保存在这台 Mac 上。" % config["port"])
+PY
+"$PYTHON" macos/finish_extension.py "$APPEX/Contents/Resources" "$SUPPORT/config.json"
+
+step "3/5 编译并签名"
+TARGET="$(uname -m)-apple-macos13.0"
+xcrun swiftc -O -sdk "$SDK" -target "$TARGET" -parse-as-library -module-name SafariBridge \
+  macos/App.swift -o "$APP/Contents/MacOS/$NAME"
+xcrun swiftc -O -sdk "$SDK" -target "$TARGET" -parse-as-library -module-name SafariBridgeExtension -application-extension \
+  -Xlinker -e -Xlinker _NSExtensionMain macos/Handler.swift -o "$APPEX/Contents/MacOS/$NAME Extension"
+cp macos/App-Info.plist "$APP/Contents/Info.plist"
+cp macos/Extension-Info.plist "$APPEX/Contents/Info.plist"
+printf 'APPL????' > "$APP/Contents/PkgInfo"
+ICONS="$BUILD/AppIcon.iconset"
+mkdir "$ICONS"
+for size in 128 256 512; do cp "extension/images/icon-$size.png" "$ICONS/icon_${size}x${size}.png"; done
+iconutil -c icns "$ICONS" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || echo "（图标没有生成，不影响使用）"
+
+# Files from a downloaded zip are marked as quarantined, which codesign refuses.
+xattr -cr "$APP"
+IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk '/"(Apple Development|Mac Developer): / && !id { id = $2 } END { print id }' || true)
+if [ -n "$IDENTITY" ]; then
+  echo "用你的 Apple Development 证书签名。如果弹出钥匙串窗口，输入开机密码并选「始终允许」。"
+else
+  echo "没有找到开发证书，使用本机临时签名。"
+fi
+for bundle in "$APPEX" "$APP"; do
+  codesign --force --sign "${IDENTITY:--}" --timestamp=none --entitlements macos/Sandbox.entitlements "$bundle"
+done
+codesign --verify --deep --strict "$APP"
+
+step "4/5 安装 App"
+DEST=/Applications
+[ -w "$DEST" ] || { DEST="$HOME/Applications"; mkdir -p "$DEST"; }
+osascript -e "if application id \"local.safari-bridge.app\" is running then tell application id \"local.safari-bridge.app\" to quit" >/dev/null 2>&1 || true
+rm -rf "${DEST:?}/$NAME.app"
+ditto "$APP" "$DEST/$NAME.app"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST/$NAME.app" 2>/dev/null || true
+echo "已安装到 $DEST/$NAME.app"
+
+step "5/5 接到 Claude"
+FOUND=""
+if [ -d "$DESKTOP_DIR" ] || [ -d /Applications/Claude.app ]; then
+  if "$PYTHON" macos/desktop_config.py add "$DESKTOP_DIR/claude_desktop_config.json" "$PYTHON" "$SUPPORT/server.py"; then FOUND=1; fi
+fi
+CLAUDE=$(command -v claude || true)
+for guess in "$HOME/.local/bin/claude" "$HOME/.claude/local/claude" /opt/homebrew/bin/claude /usr/local/bin/claude; do
+  [ -n "$CLAUDE" ] || { [ -x "$guess" ] && CLAUDE="$guess"; } || true
+done
+if [ -n "$CLAUDE" ]; then
+  "$CLAUDE" mcp remove --scope user safari-bridge >/dev/null 2>&1 || true
+  if "$CLAUDE" mcp add --scope user safari-bridge -- "$PYTHON" "$SUPPORT/server.py" >/dev/null; then
+    echo "已接到 Claude Code。"; FOUND=1
+  else
+    echo "没能自动接到 Claude Code，请手动运行："
+    echo "  claude mcp add --scope user safari-bridge -- $PYTHON \"$SUPPORT/server.py\""
+  fi
+fi
+[ -n "$FOUND" ] || echo "没有找到 Claude 桌面版或 Claude Code。装好其中一个后，再运行一次本脚本。"
+
+open "$DEST/$NAME.app" || true
+
+step "装好了，还差几步要你来点"
+n=1
+if [ -z "$IDENTITY" ]; then
+  echo "$n. Safari → 设置 → 高级，打开「显示网页开发者功能」；再到 设置 → 开发者，勾选「允许未签名的扩展」。"
+  echo "   （每次退出 Safari 后都要重新勾选。想一劳永逸，看 README 的「免去每次勾选」。）"
+  n=$((n + 1))
+fi
+echo "$n. Safari → 设置 → 扩展，勾选 Safari Bridge，并允许它访问网站。"
+echo "$((n + 1)). 完全退出 Claude（⌘Q）再打开。Claude Code 则开一个新会话。"
+echo "$((n + 2)). 对 Claude 说：「用 Safari 打开 example.com，告诉我上面写了什么」。"
+echo
+echo "如果是更新，请把 Safari 也退出再打开，它才会载入新版扩展。"
