@@ -1,30 +1,72 @@
 :root {
   color-scheme: light dark;
-  --text: #26211d; --soft: #746a61; --line: #e4ddd5; --bg: #fbf9f6; --field: #fff; --accent: #c25220; --on-accent: #fff;
+  --bg: #f3f7f5; --card: #fff; --line: #dce6e1; --press: #eaf1ee;
+  --text: #15241f; --soft: #5a6c65;
+  --jade: #1b7561; --on-jade: #fff; --amber: #96590f;
+  /* the scene */
+  --sky: #cfe4dc; --water: #b9d6cc; --stone: #1f5a4d; --moon: #ffdf8f; --glow: #fff3cf;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --text: #f3ede6; --soft: #aca197; --line: #453e38; --bg: #26221f; --field: #332e2a; --accent: #d9622b; }
+  :root {
+    --bg: #14201d; --card: #1d2b27; --line: #2c3d37; --press: #263731;
+    --text: #e9f2ee; --soft: #98aca4;
+    --jade: #237d69; --on-jade: #fff; --amber: #e6b35c;
+    --sky: #0e2b2a; --water: #133a36; --stone: #e3efe9; --moon: #ffeebf; --glow: #ffe9b4;
+  }
 }
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-body { width: 300px; padding: 16px; background: var(--bg); color: var(--text); font: 13px/1.5 -apple-system, system-ui, sans-serif; }
-header { display: flex; gap: 10px; }
-header strong { font-size: 15px; }
-header p, small { color: var(--soft); font-size: 12px; }
-.dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #a39a91; }
-.dot.on { background: #3a9a5b; }
-.dot.warn { background: var(--accent); }
-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.label { color: var(--soft); font-size: 12px; }
-.title { margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-button { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; }
-button + button { margin-top: 8px; }
-button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-button:hover { filter: brightness(.96); }
-button:disabled { opacity: .5; cursor: default; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-small { display: block; }
-input { flex: none; accent-color: var(--accent); width: 18px; height: 18px; }
-input:where([switch]) { width: auto; height: auto; }
-footer { margin-top: 14px; }
+body { width: 320px; background: var(--bg); color: var(--text); font: 13px/1.5 -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; cursor: default; }
+
+/* --- Scene: lit when connected, dark when not --- */
+.scene { display: block; width: 100%; height: 112px; background: var(--sky); transition: background .5s; }
+.scene * { transition: fill .5s, fill-opacity .5s, stroke .5s, opacity .5s; }
+.halo-in { stop-color: var(--glow); stop-opacity: .9; }
+.halo-out { stop-color: var(--glow); stop-opacity: 0; }
+.halo { opacity: 0; }
+.moon { fill: var(--stone); fill-opacity: .1; }
+.rail { fill: none; stroke: var(--stone); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.deck { fill: var(--stone); stroke: var(--stone); }
+.water { fill: var(--water); }
+.mirror { fill: var(--stone); opacity: .16; }
+.waves { fill: var(--water); }
+[data-state=on] .halo { opacity: .85; }
+[data-state=on] .moon { fill: var(--moon); fill-opacity: 1; }
+[data-state=on] .moon.low { fill-opacity: .8; }
+[data-state=on] .waves { animation: drift 5s ease-in-out infinite alternate; }
+[data-state=paused] .moon:not(.low) { fill: var(--moon); fill-opacity: .55; }
+:is([data-state=off], [data-state=standby], [data-state=warn]) :is(.rail, .deck) { opacity: .6; }
+@keyframes drift { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
+
+/* --- Content --- */
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+header { padding: 0 2px 4px; }
+h1 { font-size: 17px; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+[data-state=paused] h1, [data-state=warn] h1 { color: var(--amber); }
+#hint, #host, small { color: var(--soft); font-size: 12px; }
+.card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.page { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; }
+#favicon { flex: none; width: 18px; height: 18px; border-radius: 4px; }
+.names { flex: 1; min-width: 0; }
+.names p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#title { font-weight: 550; }
+#given { flex: none; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--jade) 16%, transparent); color: color-mix(in srgb, var(--jade) 70%, var(--text)); font-size: 11px; font-weight: 600; }
+
+button { width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--text); font: inherit; font-weight: 550; transition: background .15s, transform .1s; }
+button:hover { background: var(--press); }
+button:active { transform: scale(.985); }
+button.primary { border-color: transparent; background: var(--jade); color: var(--on-jade); }
+button.primary:hover { background: color-mix(in srgb, var(--jade) 90%, #000); }
+#access { border-color: var(--jade); }
+button:disabled { border-color: transparent; background: var(--press); color: var(--soft); transform: none; }
+:is(button, input):focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+footer { display: grid; gap: 8px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-weight: 550; }
+small { display: block; font-weight: 400; line-height: 1.45; }
+input[type=checkbox] { appearance: none; flex: none; position: relative; width: 38px; height: 22px; border-radius: 99px; background: color-mix(in srgb, var(--soft) 45%, transparent); transition: background .2s; }
+input[type=checkbox]::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .2s cubic-bezier(.3, .8, .4, 1); }
+input[type=checkbox]:checked { background: var(--jade); }
+input[type=checkbox]:checked::after { transform: translateX(16px); }
+
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }

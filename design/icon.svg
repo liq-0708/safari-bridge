@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- A moon bridge: the arch and its reflection make one full moon. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stop-color="#0b2a2b"/><stop offset=".55" stop-color="#1d6a5f"/></linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a5c53"/><stop offset=".8" stop-color="#0b2a2b"/></linearGradient>
+    <radialGradient id="halo"><stop offset=".38" stop-color="#fff0c4" stop-opacity=".42"/><stop offset="1" stop-color="#fff0c4" stop-opacity="0"/></radialGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <clipPath id="above"><rect width="1024" height="548"/></clipPath>
+    <clipPath id="below"><rect y="548" width="1024" height="476"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    <circle cx="512" cy="548" r="430" fill="url(#halo)"/>
+    <g fill="#fff0c4"><circle cx="262" cy="262" r="7" opacity=".7"/><circle cx="742" cy="212" r="9" opacity=".8"/><circle cx="828" cy="330" r="6" opacity=".55"/><circle cx="398" cy="196" r="5" opacity=".5"/></g>
+    <circle cx="512" cy="548" r="181" fill="#fff0c4" clip-path="url(#above)"/>
+    <path d="M200 530V480M252 501V451M304 460V410M356 415V365M408 376V326M460 352V302M512 344V294M564 352V302M616 376V326M668 415V365M720 460V410M772 501V451M824 530V480M200 480.1 L208 476.4 L216 472.4 L224 468.1 L232 463.5 L240 458.7 L248 453.5 L256 448.1 L264 442.4 L272 436.4 L280 430.2 L288 423.8 L296 417.1 L304 410.4 L312 403.4 L320 396.4 L328 389.4 L336 382.3 L344 375.3 L352 368.4 L360 361.6 L368 354.9 L376 348.5 L384 342.4 L392 336.5 L400 331.0 L408 325.8 L416 321.0 L424 316.6 L432 312.5 L440 308.9 L448 305.7 L456 302.9 L464 300.5 L472 298.4 L480 296.8 L488 295.6 L496 294.7 L504 294.2 L512 294.0 L520 294.2 L528 294.7 L536 295.6 L544 296.8 L552 298.4 L560 300.5 L568 302.9 L576 305.7 L584 308.9 L592 312.5 L600 316.6 L608 321.0 L616 325.8 L624 331.0 L632 336.5 L640 342.4 L648 348.5 L656 354.9 L664 361.6 L672 368.4 L680 375.3 L688 382.3 L696 389.4 L704 396.4 L712 403.4 L720 410.4 L728 417.1 L736 423.8 L744 430.2 L752 436.4 L760 442.4 L768 448.1 L776 453.5 L784 458.7 L792 463.5 L800 468.1 L808 472.4 L816 476.4 L824 480.1" fill="none" stroke="#f4faf7" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M96 548C300 540 352 338 512 338S724 540 928 548H694A182 182 0 0 0 330 548Z" fill="#f4faf7"/>
+    <g clip-path="url(#below)">
+      <rect y="548" width="1024" height="476" fill="url(#water)"/>
+      <path d="M96 548C300 556 352 758 512 758S724 556 928 548H694A182 182 0 0 1 330 548Z" fill="#cfe6dd" opacity=".2"/>
+      <circle cx="512" cy="548" r="181" fill="#ffe9b4" opacity=".82"/>
+      <path fill="#17564e" d="M220 606Q470 595 720 606Q470 617 220 606ZM350 652Q580 640 810 652Q580 664 350 652ZM298 694Q478 684 658 694Q478 704 298 694Z"/>
+      <path fill="#ffe9b4" opacity=".35" d="M416 768Q512 760 608 768Q512 776 416 768ZM482 806Q540 800 598 806Q540 812 482 806Z"/>
+    </g>
+  </g>
+</svg>

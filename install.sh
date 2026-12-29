@@ -61,7 +61,13 @@ cp macos/Extension-Info.plist "$APPEX/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 ICONS="$BUILD/AppIcon.iconset"
 mkdir "$ICONS"
+cp macos/images/banner-*.png "$APP/Contents/Resources/"
+for size in 16 32; do cp "macos/images/icon-$size.png" "$ICONS/icon_${size}x${size}.png"; done
 for size in 128 256 512; do cp "extension/images/icon-$size.png" "$ICONS/icon_${size}x${size}.png"; done
+cp macos/images/icon-32.png "$ICONS/icon_16x16@2x.png"
+cp extension/images/icon-256.png "$ICONS/icon_128x128@2x.png"
+cp extension/images/icon-512.png "$ICONS/icon_256x256@2x.png"
+cp macos/images/icon-1024.png "$ICONS/icon_512x512@2x.png"
 iconutil -c icns "$ICONS" -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null || echo "（图标没有生成，不影响使用）"
 
 # Files from a downloaded zip are marked as quarantined, which codesign refuses.

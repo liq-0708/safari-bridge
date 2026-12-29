@@ -72,6 +72,17 @@ const freePort = () => new Promise((done) => { const s = net.createServer().list
     count++;
     try { await body(); console.log("ok   ", name); } catch (error) { failed++; process.exitCode = 1; console.log("FAIL ", name, "\n      ", (error.stack || String(error)).split("\n").slice(0, 9).join("\n       ")); }
   };
+  // The label sits in a closed shadow root. Walk right from the middle: its last pixels are the button.
+  const stopButton = (target) => target.evaluate(() => {
+    for (let y = innerHeight - 5; y > innerHeight - 90; y -= 5) {
+      let x = innerWidth / 2;
+      const host = document.elementFromPoint(x, y);
+      if (host?.parentElement !== document.documentElement || host === document.body) continue;
+      while (document.elementFromPoint(x + 1, y) === host) x++;
+      return { x: x - 30, y: y - 12 };
+    }
+    return null;
+  });
   const refIn = (text, pattern) => { const line = text.split("\n").find((l) => pattern.test(l)); assert(line, `${pattern} not in:\n${text}`); return line.match(/\[([a-z]{4}_\d+)\]/)[1]; };
 
   try {
@@ -256,6 +267,7 @@ const freePort = () => new Promise((done) => { const s = net.createServer().list
       const strict = Number(said.match(/Tab (\d+)/)[1]);
       await claude.fails("run_javascript", { tab_id: strict, code: "return 1" }, /security policy/);
       assert.match(await claude.ok("read_page", { tab_id: strict }), /严格页面/);
+      assert(await stopButton(pageAt("csp.html")), "the page's style policy broke the Stop button");
       await claude.ok("tab_close", { tab_id: strict });
     });
 
@@ -305,7 +317,10 @@ const freePort = () => new Promise((done) => { const s = net.createServer().list
     await test("the Stop button on the page works for the user, not for scripts", async () => {
       await outline();
       await page.waitForTimeout(100);
-      await page.mouse.click(550 + 88, 800 - 18 - 20);
+      const spot = await stopButton(page);
+      assert(spot, "no Stop button on the page");
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+      await page.mouse.click(spot.x, spot.y);
       await sleep(200);
       await claude.fails("read_page", { tab_id: id }, /pressed Stop/);
       const worker = browser.serviceWorkers()[0];

@@ -1,0 +1,43 @@
+name: check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: End-to-end test (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: bash tests/run.sh
+
+  mac:
+    name: Build and install (macOS 15)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install as a user would
+        run: bash install.sh
+      - name: Check what was installed
+        run: bash tests/mac.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: app-window
+          path: app-window.png
+          if-no-files-found: warn
+      - name: Uninstall
+        run: |
+          bash uninstall.sh
+          test ! -e "/Applications/Safari Bridge.app"
+          test ! -e "$HOME/Library/Application Support/Safari Bridge"

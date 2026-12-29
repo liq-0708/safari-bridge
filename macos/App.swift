@@ -4,31 +4,108 @@ import Cocoa
 import SafariServices
 
 let extensionID = "local.safari-bridge.app.Extension"
+let windowWidth: CGFloat = 440
+
+/// One line of the setup list: a number that turns into a check mark once the step is done.
+final class StepView: NSStackView {
+    private let mark = NSImageView()
+    private let number: Int
+
+    init(_ number: Int, _ title: String, _ hint: String) {
+        self.number = number
+        super.init(frame: .zero)
+        let titleLabel = NSTextField(labelWithString: title)
+        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        let hintLabel = NSTextField(wrappingLabelWithString: hint)
+        hintLabel.font = .systemFont(ofSize: 12)
+        hintLabel.textColor = .secondaryLabelColor
+        hintLabel.isSelectable = false
+        hintLabel.preferredMaxLayoutWidth = windowWidth - 100
+        let texts = NSStackView(views: [titleLabel, hintLabel])
+        texts.orientation = .vertical
+        texts.alignment = .leading
+        texts.spacing = 2
+
+        mark.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 19, weight: .regular)
+        mark.setContentHuggingPriority(.required, for: .horizontal)
+        orientation = .horizontal
+        alignment = .top
+        spacing = 12
+        addArrangedSubview(mark)
+        addArrangedSubview(texts)
+        done = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    var done = false {
+        didSet {
+            mark.image = NSImage(systemSymbolName: done ? "checkmark.circle.fill" : "\(number).circle",
+                                 accessibilityDescription: done ? "已完成" : "第 \(number) 步")
+            mark.contentTintColor = done ? .systemGreen : .secondaryLabelColor
+        }
+    }
+}
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let status = NSTextField(wrappingLabelWithString: "正在检查扩展…")
+    private let banner = NSImageView()
+    private let headline = NSTextField(labelWithString: "正在检查扩展…")
+    private let detail = NSTextField(wrappingLabelWithString: " ")
+    private let recognised = StepView(1, "让 Safari 认出扩展", "Safari 设置 → 开发者，勾选「允许未签名的扩展」。用开发证书签名的不用做这一步。")
+    private let enabled = StepView(2, "启用 Safari Bridge", "Safari 设置 → 扩展，勾选它，并允许它访问网站。")
+    private let restart = StepView(3, "重新打开 Claude", "按 ⌘Q 完全退出 Claude 再打开；Claude Code 则开一个新会话。")
     private var window: NSWindow?
     private var timer: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let title = NSTextField(labelWithString: "Safari Bridge")
-        title.font = .systemFont(ofSize: 22, weight: .semibold)
-        status.alignment = .center
-        status.preferredMaxLayoutWidth = 360
+        NSApp.mainMenu = makeMenu()
+
+        banner.image = picture("banner-off")
+        banner.setAccessibilityElement(false)
+        headline.font = .systemFont(ofSize: 20, weight: .bold)
+        detail.textColor = .secondaryLabelColor
+        detail.isSelectable = false
+        detail.preferredMaxLayoutWidth = windowWidth - 56
 
         let open = NSButton(title: "打开 Safari 扩展设置", target: self, action: #selector(openSettings))
         open.keyEquivalent = "\r"
         open.controlSize = .large
 
-        let stack = NSStackView(views: [title, status, open])
-        stack.orientation = .vertical
-        stack.spacing = 16
-        stack.edgeInsets = NSEdgeInsets(top: 28, left: 32, bottom: 28, right: 32)
+        let body = NSStackView(views: [headline, detail, recognised, enabled, restart, open])
+        body.orientation = .vertical
+        body.alignment = .leading
+        body.spacing = 14
+        body.setCustomSpacing(4, after: headline)
+        body.setCustomSpacing(20, after: detail)
+        body.setCustomSpacing(22, after: restart)
 
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 424, height: 220),
-                              styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        let content = NSView()
+        for view in [banner, body] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            content.addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            content.widthAnchor.constraint(equalToConstant: windowWidth),
+            banner.topAnchor.constraint(equalTo: content.topAnchor),
+            banner.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            banner.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            banner.heightAnchor.constraint(equalToConstant: windowWidth * 0.4),
+            body.topAnchor.constraint(equalTo: banner.bottomAnchor, constant: 22),
+            body.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
+            body.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28),
+            body.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -26),
+            open.widthAnchor.constraint(equalTo: body.widthAnchor),
+        ])
+
+        // The picture runs up under the title bar.
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: windowWidth, height: 480),
+                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "Safari Bridge"
-        window.contentView = stack
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.isMovableByWindowBackground = true
+        window.contentView = content
+        window.setContentSize(content.fittingSize)
         window.isReleasedWhenClosed = false
         window.center()
         window.makeKeyAndOrderFront(nil)
@@ -41,26 +118,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
+    private func picture(_ name: String) -> NSImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png"), let image = NSImage(contentsOf: url) else { return nil }
+        image.size = NSSize(width: windowWidth, height: windowWidth * 0.4)
+        return image
+    }
+
+    private func makeMenu() -> NSMenu {
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "退出 Safari Bridge", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let windowMenu = NSMenu(title: "窗口")
+        windowMenu.addItem(withTitle: "关闭", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let menu = NSMenu()
+        for submenu in [appMenu, windowMenu] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            menu.addItem(item)
+        }
+        return menu
+    }
+
     @objc private func refresh() {
         SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: extensionID) { state, _ in
-            let enabled = state?.isEnabled
-            DispatchQueue.main.async {
-                switch enabled {
-                case .some(true):
-                    self.status.stringValue = "扩展已启用。可以关掉这个窗口，回到 Claude 使用了。"
-                case .some(false):
-                    self.status.stringValue = "扩展还没启用。点下面的按钮，在列表里勾选 Safari Bridge。"
-                case .none:
-                    self.status.stringValue = "Safari 还没认出这个扩展。如果列表里没有它，请先在 Safari 设置 → 开发者 里勾选「允许未签名的扩展」。"
-                }
-            }
+            let isEnabled = state?.isEnabled
+            DispatchQueue.main.async { self.show(isEnabled) }
+        }
+    }
+
+    /// nil means that Safari doesn't know the extension.
+    private func show(_ isEnabled: Bool?) {
+        recognised.done = isEnabled != nil
+        enabled.done = isEnabled == true
+        banner.image = picture(isEnabled == true ? "banner-on" : "banner-off")
+        switch isEnabled {
+        case .some(true):
+            headline.stringValue = "扩展已启用"
+            detail.stringValue = "重新打开 Claude 就能用了，这个窗口可以关掉。"
+        case .some(false):
+            headline.stringValue = "还差一步启用"
+            detail.stringValue = "点下面的按钮，在列表里勾选 Safari Bridge。"
+        case .none:
+            headline.stringValue = "Safari 还没认出扩展"
+            detail.stringValue = "照下面的步骤做一遍，这里会自动更新。"
         }
     }
 
     @objc private func openSettings() {
         SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionID) { error in
             guard error != nil else { return }
-            // Safari doesn't know the extension yet: open Safari anyway, the text above says what to do.
+            // Safari doesn't know the extension yet: open Safari anyway, the steps above say what to do.
             DispatchQueue.main.async {
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Safari.app"))
             }

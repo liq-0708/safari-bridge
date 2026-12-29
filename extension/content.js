@@ -363,6 +363,7 @@
     if (el instanceof HTMLSelectElement || el instanceof HTMLOptionElement) throw new Error("A dropdown list can't be opened by clicking. Use fill with the option's text.");
     if (el instanceof HTMLInputElement && el.type === "file") throw new Error("Safari only opens the file chooser for a real click. Ask the user to choose the file.");
 
+    ripple(x, y);
     const what = describeShort(el);
     const code = button === "right" ? 2 : 0;
     const base = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, screenX: x + screenX, screenY: y + screenY, button: code };
@@ -638,50 +639,101 @@
     return { where: `scrolled to ${Math.round(at[0])} of ${Math.max(0, Math.round(at[1]))} px${end}` };
   }
 
-  // --- The frame and Stop button the user sees while Claude works --------------------
+  // --- What the user sees while Claude works: a frame, a label and a Stop button --------
+
+  const OVERLAY_CSS = `
+    :host { all: initial }
+    .frame { position: fixed; inset: 0; pointer-events: none; animation: breathe 3s ease-in-out infinite;
+      box-shadow: inset 0 0 0 2.5px #2aa88a, inset 0 0 26px 3px rgb(42 168 138 / .38) }
+    .bar { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; pointer-events: auto; display: flex; align-items: center; gap: 10px;
+      height: 42px; box-sizing: border-box; padding: 0 6px 0 13px; border-radius: 21px; white-space: nowrap; user-select: none; -webkit-user-select: none;
+      background: #11211dee; color: #eef6f2; border: 1px solid rgb(255 255 255 / .14); box-shadow: 0 6px 24px rgb(0 0 0 / .32), 0 1px 3px rgb(0 0 0 / .3);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      font: 550 13px/1 -apple-system, system-ui, sans-serif; cursor: default; animation: rise .32s cubic-bezier(.2, .9, .3, 1) }
+    svg { flex: none; width: 30px; height: 24px; overflow: visible }
+    .stone { fill: #eef6f2 } .moon { fill: #ffe9b4; animation: glow 2.2s ease-in-out infinite } .wave { stroke: #ffe9b4; stroke-width: 1.7; stroke-linecap: round; opacity: .75 }
+    button { all: unset; box-sizing: border-box; height: 30px; margin-left: 4px; padding: 0 15px; border-radius: 15px; background: #ffe9b4; color: #1b1a10; font: 650 13px/30px -apple-system, system-ui, sans-serif }
+    button:hover { background: #fff3d3 } button:active { scale: .97 } button:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+    .ripple { position: fixed; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: none;
+      background: rgb(42 168 138 / .3); box-shadow: 0 0 0 2px #2aa88a, 0 0 0 3.5px rgb(255 255 255 / .75); animation: ripple .65s ease-out forwards }
+    .leaving { opacity: 0; transition: opacity .25s }
+    @keyframes breathe { 50% { opacity: .6 } }
+    @keyframes glow { 50% { opacity: .6 } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) } }
+    @keyframes ripple { from { transform: scale(.25); opacity: 1 } to { transform: scale(1.15); opacity: 0 } }
+    @media (prefers-reduced-motion: reduce) { .frame, .bar, .moon { animation: none } .ripple { animation-timing-function: steps(1, jump-none) } }
+    @media print { .frame, .bar, .ripple { display: none } }`;
 
   let overlayHost = null;
+  let overlay = null;
   let overlayTimer = 0;
-  function showOverlay() {
-    if (!isTop || !document.documentElement) return;
-    if (!overlayHost?.isConnected) {
-      overlayHost = document.createElement("div");
-      overlayHost.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none";
-      const shadow = overlayHost.attachShadow({ mode: "closed" });
-      const style = document.createElement("style");
-      style.textContent = `
-        .glow{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #d9622b,inset 0 0 22px 2px rgba(217,98,43,.45);animation:breathe 2.4s ease-in-out infinite}
-        .bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:12px;
-          padding:7px 7px 7px 16px;border-radius:999px;background:#26211d;color:#fff;font:500 13px/1 -apple-system,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-        button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;background:#d9622b;color:#fff;font:600 13px/1 -apple-system,system-ui,sans-serif}
-        button:hover{background:#c25220} button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-        @keyframes breathe{50%{opacity:.55}} @media (prefers-reduced-motion:reduce){.glow{animation:none}}`;
-      const glow = document.createElement("div");
-      glow.className = "glow";
-      const bar = document.createElement("div");
-      bar.className = "bar";
-      const text = document.createElement("span");
-      text.textContent = "Claude 正在操作这一页";
-      const stop = document.createElement("button");
-      stop.textContent = "停止";
-      // isTrusted: only the user's own click counts, so the page can't press it, nor can Claude.
-      stop.addEventListener("click", (event) => {
-        if (!event.isTrusted) return;
-        api.runtime.sendMessage({ kind: "stop" });
-        hideOverlay();
-      });
-      bar.append(text, stop);
-      shadow.append(style, glow, bar);
-      document.documentElement.append(overlayHost);
+
+  function buildOverlay() {
+    overlayHost = document.createElement("div");
+    overlayHost.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none";
+    const shadow = overlayHost.attachShadow({ mode: "closed" });
+    const make = (tag, props = {}, ...children) => {
+      const el = document.createElement(tag);
+      Object.assign(el, props);
+      el.append(...children);
+      return el;
+    };
+    // A sheet made by script is exempt from the page's own rules about inline styles.
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(OVERLAY_CSS);
+      shadow.adoptedStyleSheets = [sheet];
+    } catch { shadow.append(make("style", { textContent: OVERLAY_CSS })); }
+
+    const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    drawing.setAttribute("viewBox", "1 5 30 24");
+    drawing.setAttribute("aria-hidden", "true");
+    for (const [kind, d] of [["moon", "M9.300 19A6.700 6.700 0 0 1 22.700 19Z"],
+      ["stone", "M1 19C7.500 19 9 7.500 16 7.500S24.500 19 31 19H23.300A7.300 7.300 0 0 0 8.700 19Z"], ["wave", "M9.800 22.800H22.200M12.600 26.400H19.400"]]) {
+      const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shape.setAttribute("class", kind);
+      shape.setAttribute("d", d);
+      drawing.append(shape);
     }
-    overlayHost.style.display = "block";
+    const text = make("span");
+    const stop = make("button", { type: "button", textContent: "停止" });
+    // isTrusted: only the user's own click counts, so the page can't press it, nor can Claude.
+    stop.addEventListener("click", (event) => {
+      if (!event.isTrusted) return;
+      api.runtime.sendMessage({ kind: "stop" });
+      hideOverlay();
+    });
+    const layer = make("div", {}, make("div", { className: "frame" }), make("div", { className: "bar" }, drawing, text, stop));
+    shadow.append(layer);
+    document.documentElement.append(overlayHost);
+    overlay = { layer, text };
+  }
+
+  function showOverlay(doing) {
+    if (!isTop || !document.documentElement) return;
+    if (!overlayHost?.isConnected) buildOverlay();
+    overlay.layer.classList.remove("leaving");
+    overlay.text.textContent = `Claude ${doing || "正在使用这一页"}`;
     clearTimeout(overlayTimer);
-    overlayTimer = setTimeout(hideOverlay, 6000);
+    overlayTimer = setTimeout(() => {
+      overlay.layer.classList.add("leaving");
+      overlayTimer = setTimeout(hideOverlay, 260);
+    }, 6000);
   }
   function hideOverlay() {
     clearTimeout(overlayTimer);
     overlayHost?.remove();
-    overlayHost = null;
+    overlayHost = overlay = null;
+  }
+  /** Shows the user where Claude just clicked. */
+  function ripple(x, y) {
+    if (!overlayHost?.isConnected) return;
+    const mark = document.createElement("div");
+    mark.className = "ripple";
+    mark.style.left = `${x}px`;
+    mark.style.top = `${y}px`;
+    overlay.layer.append(mark);
+    setTimeout(() => mark.remove(), 700);
   }
 
   // --- Requests from the background script -------------------------------------------
@@ -697,7 +749,7 @@
       return { iframe: el?.tagName === "IFRAME", here: document.hasFocus() || (!!el && el !== document.body && el.tagName !== "IFRAME") };
     },
     has: ({ text }) => ({ has: clean(document.body?.innerText).toLowerCase().includes(clean(text).toLowerCase()) }),
-    overlay: ({ show }) => { show ? showOverlay() : hideOverlay(); return {}; },
+    overlay: ({ show, doing }) => { show ? showOverlay(doing) : hideOverlay(); return {}; },
     history: ({ by }) => { setTimeout(() => history.go(by)); return {}; },
     view: () => ({ width: innerWidth, height: innerHeight }),
   };

@@ -1,0 +1,40 @@
+#!/bin/bash
+# Checks an installation on a real Mac, after install.sh: files, signature, the window and the server.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+APP="/Applications/Safari Bridge.app"
+[ -d "$APP" ] || APP="$HOME/Applications/Safari Bridge.app"
+APPEX="$APP/Contents/PlugIns/Safari Bridge Extension.appex"
+SUPPORT="$HOME/Library/Application Support/Safari Bridge"
+
+echo "== files"
+plutil -lint "$APP/Contents/Info.plist" "$APPEX/Contents/Info.plist"
+file "$APP/Contents/MacOS/Safari Bridge" "$APPEX/Contents/MacOS/Safari Bridge Extension"
+test -s "$APP/Contents/Resources/AppIcon.icns"
+test -s "$APP/Contents/Resources/banner-on.png"
+[ "$(stat -f %Lp "$SUPPORT/config.json")" = 600 ]
+
+echo "== signature"
+codesign --verify --deep --strict --verbose=1 "$APP"
+codesign -d --entitlements - "$APPEX" 2>/dev/null | grep -a app-sandbox
+
+echo "== macOS knows the extension"
+for _ in 1 2 3 4 5; do
+  pluginkit -m -i local.safari-bridge.app.Extension | grep . && break
+  sleep 2
+done
+
+echo "== server"
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}' \
+  '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' |
+  /usr/bin/python3 "$SUPPORT/server.py" | /usr/bin/python3 -c '
+import json, sys
+replies = {r.get("id"): r for r in map(json.loads, sys.stdin)}
+assert replies[1]["result"]["serverInfo"], replies
+print(len(replies[2]["result"]["tools"]), "tools")'
+
+echo "== window"
+open "$APP"
+sleep 5
+pgrep -lf "Safari Bridge.app/Contents/MacOS"
+screencapture -x app-window.png || echo "no screenshot"

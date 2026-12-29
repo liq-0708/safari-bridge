@@ -40,7 +40,7 @@ async function setPaused(paused) {
 }
 
 function badge() {
-  const [text, color] = settings.paused ? ["II", "#8a8178"] : link === "on" ? ["●", "#d9622b"] : ["", "#8a8178"];
+  const [text, color] = settings.paused ? ["II", "#6d7f78"] : link === "on" ? ["●", "#1b7561"] : ["", "#6d7f78"];
   api.action.setBadgeText({ text })?.catch?.(() => {});
   api.action.setBadgeBackgroundColor?.({ color })?.catch?.(() => {});
 }
@@ -119,7 +119,7 @@ async function answer({ id, tool, args }) {
   try {
     if (settings.paused) throw new Error("The user pressed Stop, so Safari is paused for you. Don't retry. Ask the user how to go on; they can resume from the Safari Bridge icon in Safari's toolbar.");
     if (!Object.hasOwn(tools, tool)) throw new Error(`This version of the extension doesn't know "${tool}". Run install.sh again.`);
-    result = { ok: true, ...await inTurn(args.tab_id, () => tools[tool](args)) };
+    result = { ok: true, ...await inTurn(args.tab_id, () => { doing.set(args.tab_id, tool); return tools[tool](args); }) };
   } catch (error) {
     result = { ok: false, error: error?.message ?? String(error) };
   }
@@ -238,7 +238,13 @@ async function ask(tabId, frameId, action, args, timeout = 15000) {
   return reply.data;
 }
 
-const overlay = (tabId, show) => within(api.tabs.sendMessage(tabId, { kind: "page", action: "overlay", args: { show } }, { frameId: 0 }), 1000, "").catch(() => {});
+// What the label on the page says while each tool runs.
+const DOING = {
+  read_page: "正在阅读", get_page_text: "正在阅读", find: "正在查找", screenshot: "正在看这一页", click: "正在点击", type_text: "正在输入", fill: "正在填写",
+  press_key: "正在按键", scroll: "正在滚动", wait_for: "正在等待", run_javascript: "正在运行脚本", navigate: "刚打开这一页", tab_open: "刚打开这一页",
+};
+const doing = new Map();        // tab id -> tool that runs there now
+const overlay = (tabId, show) => within(api.tabs.sendMessage(tabId, { kind: "page", action: "overlay", args: { show, doing: DOING[doing.get(tabId)] } }, { frameId: 0 }), 1000, "").catch(() => {});
 
 async function frameOf(frames, ref) {
   const tag = String(ref).split("_")[0];
@@ -446,6 +452,7 @@ const tools = {
 
   async wait_for({ tab_id: id, text, gone = false, seconds = 10 }) {
     const tab = await useTab(id);
+    await overlay(id, true);
     const until = Date.now() + Math.min(Math.max(seconds, 0), 30) * 1000;
     if (!text) { await sleep(until - Date.now()); return { text: "Waited." }; }
     let last;
@@ -520,6 +527,7 @@ api.tabs.onRemoved.addListener(async (id) => {
   await ready;
   scales.delete(id);
   turns.delete(id);
+  doing.delete(id);
   if (!tabs.shared.includes(id) && !tabs.opened.includes(id)) return;
   tabs = { shared: tabs.shared.filter((item) => item !== id), opened: tabs.opened.filter((item) => item !== id) };
   await saveTabs();
