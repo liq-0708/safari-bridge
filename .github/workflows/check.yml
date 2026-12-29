@@ -21,8 +21,12 @@ jobs:
       - run: bash tests/run.sh
 
   mac:
-    name: Build and install (macOS 15)
-    runs-on: macos-15
+    name: Build and install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]      # Apple silicon and Intel
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +37,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: app-window
+          name: app-window-${{ matrix.os }}
           path: app-window.png
           if-no-files-found: warn
       - name: Uninstall
