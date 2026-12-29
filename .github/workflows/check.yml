@@ -25,7 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]      # Apple silicon and Intel
+        # Apple silicon machines are often fully booked, and a job that gets none fails. So they
+        # only run when started by hand; the Intel one compiles for both kinds every time.
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-15-intel", "macos-15"]' || '["macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:

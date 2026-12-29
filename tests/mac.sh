@@ -14,6 +14,16 @@ test -s "$APP/Contents/Resources/AppIcon.icns"
 test -s "$APP/Contents/Resources/banner-on.png"
 [ "$(stat -f %Lp "$SUPPORT/config.json")" = 600 ]
 
+echo "== compiles for Apple silicon and Intel"
+OUT=$(mktemp -d)
+for arch in arm64 x86_64; do
+  xcrun swiftc -O -target "$arch-apple-macos13.0" -parse-as-library -module-name SafariBridge macos/App.swift -o "$OUT/app-$arch"
+  xcrun swiftc -O -target "$arch-apple-macos13.0" -parse-as-library -module-name SafariBridgeExtension -application-extension \
+    -Xlinker -e -Xlinker _NSExtensionMain macos/Handler.swift -o "$OUT/extension-$arch"
+done
+file "$OUT"/*
+rm -r "$OUT"
+
 echo "== signature"
 codesign --verify --deep --strict --verbose=1 "$APP"
 codesign -d --entitlements - "$APPEX" 2>/dev/null | grep -a app-sandbox
