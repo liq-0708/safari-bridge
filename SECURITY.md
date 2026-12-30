@@ -1,5 +1,7 @@
 # 安全
 
+简体中文 · [English](SECURITY.en.md)
+
 ## 报告漏洞
 
 请不要开公开的 issue。[在这里私下报告](https://github.com/liq-0708/safari-bridge/security/advisories/new)（也就是本仓库 Security 页的 **Report a vulnerability**），写上能重现的步骤和你用的 macOS、Safari 版本。

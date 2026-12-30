@@ -7,6 +7,7 @@
     <img src="https://img.shields.io/badge/macOS-13%2B-1b7561" alt="macOS 13 以上">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b7561" alt="MIT 许可证"></a>
   </p>
+  <p>简体中文 · <a href="README.en.md">English</a></p>
 </div>
 
 ![Claude 正在阅读一个网页，工具栏面板显示这个标签页已交给它](docs/hero.png)
@@ -15,8 +16,6 @@
 - **随时喊停**：Claude 操作时，网页上会显示它在做什么，旁边就是「停止」按钮。
 - **不碰密码**：读取和填写工具会跳过密码、银行卡号和验证码的输入框。
 - **都在本机**：没有服务器，没有统计，安装时不下载任何东西。
-
-> **English:** Safari Bridge lets the Claude you are already signed in to (Claude Desktop or Claude Code) work in your own Safari, much like Claude in Chrome. It is a Safari web extension plus a small local MCP server; no API key is needed. Claude only sees the tabs you hand over and the ones it opens. Run `bash install.sh` on a Mac with Apple's Command Line Tools. The interface is in Chinese for now; translations are welcome.
 
 ## 它怎么工作
 
@@ -30,12 +29,14 @@ Claude 桌面版 / Claude Code  ⇄  本机小服务（MCP）  ⇄  Safari 扩�
 
 需要 macOS 13 以上，以及苹果的命令行工具（没有的话，脚本会帮你弹出安装窗口）。不需要完整的 Xcode。
 
-1. 点本页的 Code → Download ZIP 下载并解压，打开「终端」，输入 `bash `（后面有个空格），把 `install.sh` 拖进窗口，回车。
+1. 下载[最新版](https://github.com/liq-0708/safari-bridge/releases/latest)的 Source code (zip)，或者点本页的 Code → Download ZIP，然后解压。打开「终端」，输入 `bash `（后面有个空格），把 `install.sh` 拖进窗口，回车。
 2. Safari → 设置 → 高级，打开「显示网页开发者功能」；再到 设置 → 开发者，勾选「允许未签名的扩展」（Allow unsigned extensions）。
 3. Safari → 设置 → 扩展，勾选 **Safari Bridge**，并允许它访问网站。
 4. 完全退出 Claude（⌘Q）再打开。Claude Code 则开一个新会话。
 
 然后对 Claude 说：「用 Safari 打开 example.com，告诉我上面写了什么」。
+
+界面有中文和英文，跟随系统语言。更新时下载新版，再运行一次 `install.sh`，然后重新打开 Safari 和 Claude。
 
 ### 免去每次勾选
 
@@ -94,7 +95,3 @@ Claude 能做的事：开关标签页、跳转、读网页结构和正文、查�
 ## 许可证
 
 [MIT](LICENSE)：可以自由使用、修改和再发布，保留版权声明就行。
-
----
-
-这是个人开源项目，与 Anthropic 和 Apple 无关，也没有得到它们的认可。Claude 是 Anthropic 的商标，Safari 和 macOS 是 Apple 的商标。
