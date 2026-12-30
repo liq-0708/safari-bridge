@@ -83,7 +83,7 @@ Claude 能做的事：开关标签页、跳转、读网页结构和正文、查�
 | Claude 说没有权限访问这个网站 | 在那一页点 Safari Bridge 图标，选「总是允许」 |
 | 端口被占用 | `PORT=41999 bash install.sh` |
 
-卸载：运行 `uninstall.sh`。
+卸载：和安装时一样，在「终端」里输入 `bash `，把 `uninstall.sh` 拖进窗口，回车。
 
 ## 开发
 
