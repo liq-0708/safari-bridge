@@ -3,8 +3,9 @@
   <h1>Safari Bridge</h1>
   <p><b>让 Claude 操作你自己的 Safari。</b><br>用你登录着的 Claude 和它的订阅额度，不需要 API key。</p>
   <p>
-    <a href="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml"><img src="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml/badge.svg" alt="自动检查"></a>
+    <a href="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml"><img src="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml/badge.svg?event=push" alt="自动检查"></a>
     <img src="https://img.shields.io/badge/macOS-13%2B-1b7561" alt="macOS 13 以上">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b7561" alt="MIT 许可证"></a>
   </p>
 </div>
 
@@ -89,6 +90,10 @@ Claude 能做的事：开关标签页、跳转、读网页结构和正文、查�
 欢迎提问题和改进，先看 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请照 [SECURITY.md](SECURITY.md) 私下报告。
 
 每次提交都会自动在 Chromium 里跑一遍完整链路，并在 macOS 15 上编译、安装一次。Safari 本身没法自动测试，README 里的图也是用 Chromium 生成的，和 Safari 里可能略有出入。
+
+## 许可证
+
+[MIT](LICENSE)：可以自由使用、修改和再发布，保留版权声明就行。
 
 ---
 
