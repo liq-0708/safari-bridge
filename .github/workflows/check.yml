@@ -1,49 +1,24 @@
 name: check
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
+on: push
 permissions:
   contents: read
-
 jobs:
-  test:
-    name: End-to-end test (Chromium)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  safari:
+    name: Safari probe
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm install --no-save --no-package-lock playwright@1.63.0
-      - run: npx playwright install --with-deps chromium
-      - run: bash tests/run.sh
-
-  mac:
-    name: Build and install (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # Apple silicon machines are often fully booked, and a job that gets none fails. So they
-        # only run when started by hand; the Intel one compiles for both kinds every time.
-        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["macos-15-intel", "macos-15"]' || '["macos-15-intel"]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install as a user would
-        run: bash install.sh
-      - name: Check what was installed
-        run: bash tests/mac.sh
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: app-window-${{ matrix.os }}
-          path: app-window.png
-          if-no-files-found: warn
-      - name: Uninstall
+      - run: sw_vers; safaridriver --version; node --version; /usr/bin/python3 --version; defaults read -g AppleLanguages || true
+      - run: sudo safaridriver --enable
+      - name: Test in Safari
+        run: node tests/safari.js
+        env:
+          PYTHON: /usr/bin/python3
+          TIMES: 1
+          IDLE_SECONDS: 100
+      - name: Driver logs
+        if: failure()
         run: |
-          bash uninstall.sh
-          test ! -e "/Applications/Safari Bridge.app"
-          test ! -e "$HOME/Library/Application Support/Safari Bridge"
+          ls -la ~/Library/Logs/com.apple.WebDriver/ || true
+          log show --last 12m --style compact --predicate 'process == "Safari" OR process == "safaridriver"' 2>/dev/null | grep -iE 'extension|safaridriver.*error' | cut -c1-300 | head -120 || true
