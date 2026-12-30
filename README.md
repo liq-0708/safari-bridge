@@ -1,97 +1,97 @@
 <div align="center">
   <img src="extension/images/icon-256.png" width="128" alt="">
   <h1>Safari Bridge</h1>
-  <p><b>让 Claude 操作你自己的 Safari。</b><br>用你登录着的 Claude 和它的订阅额度，不需要 API key。</p>
+  <p><b>Let Claude work in your own Safari.</b><br>It uses the Claude you are signed in to and the plan you already have. No API key needed.</p>
   <p>
-    <a href="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml"><img src="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml/badge.svg?event=push" alt="自动检查"></a>
-    <img src="https://img.shields.io/badge/macOS-13%2B-1b7561" alt="macOS 13 以上">
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b7561" alt="MIT 许可证"></a>
+    <a href="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml"><img src="https://github.com/liq-0708/safari-bridge/actions/workflows/check.yml/badge.svg?event=push" alt="Automatic checks"></a>
+    <img src="https://img.shields.io/badge/macOS-13%2B-1b7561" alt="macOS 13 or later">
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1b7561" alt="MIT licence"></a>
   </p>
-  <p>简体中文 · <a href="README.en.md">English</a></p>
+  <p>English · <a href="README.zh.md">简体中文</a></p>
 </div>
 
-![Claude 正在阅读一个网页，工具栏面板显示这个标签页已交给它](docs/hero.png)
+![Claude is reading a web page, and the toolbar panel shows that this tab is shared](docs/hero.png)
 
-- **只看你给的**：默认只能用你交给它的标签页，和它自己打开的。
-- **随时喊停**：Claude 操作时，网页上会显示它在做什么，旁边就是「停止」按钮。
-- **不碰密码**：读取和填写工具会跳过密码、银行卡号和验证码的输入框。
-- **都在本机**：没有服务器，没有统计，安装时不下载任何东西。
+- **It only sees what you share**: by default, Claude can use the tabs you share and the ones it opened itself.
+- **Stop it at any time**: while Claude works, the page shows what it is doing, with a Stop button next to it.
+- **It leaves passwords alone**: the tools for reading and filling skip fields for passwords, card numbers and verification codes.
+- **It runs on your Mac**: there is no server in between and no tracking, and installing downloads nothing.
 
-## 它怎么工作
+## How it works
 
 ```
-Claude 桌面版 / Claude Code  ⇄  本机小服务（MCP）  ⇄  Safari 扩展  ⇄  网页
+Claude Desktop / Claude Code  ⇄  local helper (MCP)  ⇄  Safari extension  ⇄  web page
 ```
 
-扩展和小服务只在这台 Mac 上互相通信。网页内容会进入你和 Claude 的对话，这一点和你自己复制粘贴给它一样。
+The extension and the helper only talk to each other on this Mac. What Claude reads on a page becomes part of your conversation with it, just as if you had pasted it in.
 
-## 安装
+## Install
 
-需要 macOS 13 以上，以及苹果的命令行工具（没有的话，脚本会帮你弹出安装窗口）。不需要完整的 Xcode。
+You need macOS 13 or later and Apple's Command Line Tools. If they are missing, the script opens the installer for you. You don't need the full Xcode.
 
-1. 下载[最新版](https://github.com/liq-0708/safari-bridge/releases/latest)的 Source code (zip)，或者点本页的 Code → Download ZIP，然后解压。打开「终端」，输入 `bash `（后面有个空格），把 `install.sh` 拖进窗口，回车。
-2. Safari → 设置 → 高级，打开「显示网页开发者功能」；再到 设置 → 开发者，勾选「允许未签名的扩展」（Allow unsigned extensions）。
-3. Safari → 设置 → 扩展，勾选 **Safari Bridge**，并允许它访问网站。
-4. 完全退出 Claude（⌘Q）再打开。Claude Code 则开一个新会话。
+1. Download Source code (zip) from the [latest release](https://github.com/liq-0708/safari-bridge/releases/latest), or click Code → Download ZIP on this page, and unpack it. Open Terminal, type `bash ` (with a space after it), drag `install.sh` into the window and press Return.
+2. Safari → Settings → Advanced: turn on “Show features for web developers”. Then go to Settings → Developer and tick “Allow unsigned extensions”.
+3. Safari → Settings → Extensions: tick **Safari Bridge** and allow it on websites.
+4. Quit Claude with ⌘Q and open it again. In Claude Code, start a new session.
 
-然后对 Claude 说：「用 Safari 打开 example.com，告诉我上面写了什么」。
+Then tell Claude: “Open example.com in Safari and tell me what it says.”
 
-界面有中文和英文，跟随系统语言。更新时下载新版，再运行一次 `install.sh`，然后重新打开 Safari 和 Claude。
+The interface comes in English and Chinese and follows your system language. To update, download the new version, run `install.sh` again, then restart Safari and Claude.
 
-### 免去每次勾选
+### Tick it only once
 
-没有证书时，Safari 每次退出都会重置「允许未签名的扩展」，要重新勾一次。用免费 Apple ID 申请一张开发证书，应该就不用再勾：
+Without a certificate, Safari forgets “Allow unsigned extensions” every time it quits, and you have to tick it again. A development certificate from a free Apple ID should save you that:
 
-1. 从 App Store 安装 Xcode，打开它 → Settings → Accounts，登录你的 Apple ID。
-2. 选中账号 → Manage Certificates → 左下角 **+** → **Apple Development**。
-3. 重新运行 `install.sh`，它会自动用这张证书签名。之后可以删掉 Xcode。
+1. Install Xcode from the App Store, open it, go to Settings → Accounts and sign in with your Apple ID.
+2. Select the account → Manage Certificates → **+** at the bottom left → **Apple Development**.
+3. Run `install.sh` again. It finds the certificate and signs with it. You can delete Xcode afterwards.
 
-依据是苹果文档：Safari 忽略的是「没有用开发证书签名」的扩展。文档没有专门提到免费账号。
+This follows from Apple's documentation, which says that Safari ignores extensions that aren't signed with a development certificate. It doesn't mention free accounts specifically.
 
-## 使用
+## Use
 
-点工具栏上的 Safari Bridge 图标，桥洞里的月亮亮着，就是连上了：
+Click the Safari Bridge icon in the toolbar. If the moon under the bridge is lit, you are connected:
 
-![工具栏面板：已连接、没有连上、深色模式](docs/panel.png)
+![The toolbar panel: connected, not connected, and in dark mode](docs/panel.png)
 
-- **把当前标签页交给 Claude**：它默认只看得到你交给它的标签页，和它自己打开的。
-- **允许使用所有标签页**：省事，但它也就能看到你开着的一切。
-- **暂停**：立刻停手。Claude 操作时，网页底部也有「停止」按钮。
+- **Share this tab with Claude**: by default, Claude only sees the tabs you share and the ones it opened itself.
+- **Allow all tabs**: convenient, but Claude can then see everything you have open.
+- **Pause**: Claude stops right away. While it works, there is also a Stop button at the bottom of the page.
 
-Claude 能做的事：开关标签页、跳转、读网页结构和正文、查找、截图、点击、输入、填表、按键、滚动、等待、运行 JavaScript。
+What Claude can do: open and close tabs, go to addresses, read the structure and text of a page, search it, take screenshots, click, type, fill in forms, press keys, scroll, wait, and run JavaScript.
 
-## 安全
+## Safety
 
-- 密码、银行卡号、验证码的输入框，读取和填写工具都会跳过，请你自己输入。识别靠网页自己的标注，没标注的卡号框认不出来；「运行 JavaScript」这个工具也不受这条限制。
-- 网页里可能藏着写给 AI 的指令。Claude 被要求不听从它们，但没有哪种防护是万无一失的。网银之类的标签页，最好不要交给它。
-- 本机服务只监听 127.0.0.1，每条消息都用这台 Mac 上生成的密钥签名，网页不能冒充。
+- The tools for reading and filling skip fields for passwords, card numbers and verification codes. Please fill those in yourself. They are recognised by how the page labels them, so an unlabelled card field goes unnoticed. The tool that runs JavaScript is not bound by this rule.
+- Web pages can hide instructions meant for an AI. Claude is told not to follow them, but no protection is perfect. It is best not to share tabs such as your online banking.
+- The local helper only listens on 127.0.0.1, and every message is signed with a key made on this Mac, so web pages can't pose as Claude.
 
-## 做不到的事
+## What it can't do
 
-- 点击是脚本模拟的，不是真实鼠标。少数网站会拒绝；选择文件和部分弹窗也必须你来点。
-- 截图时标签页要短暂切到前台，窗口不能最小化。
-- 网页弹出 alert 对话框时，要你来关。
-- Claude 网页版和云端会话连不到你的 Mac，只有 Mac 上的 Claude 桌面版和 Claude Code 可以用。
-- 同一时间只服务一个 Safari 个人资料，可以在图标面板里切换。
+- Clicks come from a script, not from a real mouse. A few sites refuse them. Choosing files and some pop-ups are also up to you.
+- To take a screenshot, the tab has to come to the front for a moment, and the window can't be minimised.
+- When a page shows an alert, you have to close it.
+- Claude on the web and cloud sessions can't reach your Mac. Only Claude Desktop and Claude Code on the Mac can use it.
+- It serves one Safari profile at a time. You can switch in the panel.
 
-## 出问题时
+## If something goes wrong
 
-| 现象 | 怎么办 |
+| What you see | What to do |
 | --- | --- |
-| 扩展列表里没有 Safari Bridge | 重新勾选「允许未签名的扩展」；还没有就打开一次「应用程序」里的 Safari Bridge |
-| 面板显示「没有连上 Claude」 | 完全退出 Claude 再打开，等几秒 |
-| 面板显示「配对不匹配」 | 重新运行 `install.sh`，再重启 Claude 和 Safari |
-| Claude 说没有权限访问这个网站 | 在那一页点 Safari Bridge 图标，选「总是允许」 |
-| 端口被占用 | `PORT=41999 bash install.sh` |
+| Safari Bridge is not in the list of extensions | Tick “Allow unsigned extensions” again. If it still isn't there, open Safari Bridge in Applications once |
+| The panel says “Not connected to Claude” | Quit Claude completely, open it again and wait a few seconds |
+| The panel says the pairing doesn't match | Run `install.sh` again, then restart Claude and Safari |
+| Claude says it isn't allowed on this website | Click the Safari Bridge icon on that page and choose “Always Allow” |
+| The port is taken | `PORT=41999 bash install.sh` |
 
-卸载：和安装时一样，在「终端」里输入 `bash `，把 `uninstall.sh` 拖进窗口，回车。
+To uninstall, do the same as for installing: type `bash ` in Terminal, drag `uninstall.sh` into the window and press Return.
 
-## 开发
+## Development
 
-欢迎提问题和改进，先看 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请照 [SECURITY.md](SECURITY.md) 私下报告。
+Questions and improvements are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-每次提交都会自动在 Chromium 里跑一遍完整链路，并在 macOS 15 上编译、安装一次。真的 Safari 里还没有自动测试；README 里的图也是用 Chromium 生成的，和 Safari 里可能略有出入。
+Every commit is tested end to end in Chromium, and compiled and installed on macOS 15. There is no automatic test in Safari itself yet. The pictures on this page were also made with Chromium, so Safari may look slightly different.
 
-## 许可证
+## Licence
 
-[MIT](LICENSE)：可以自由使用、修改和再发布，保留版权声明就行。
+[MIT](LICENSE): use, change and share it freely, as long as you keep the copyright notice.

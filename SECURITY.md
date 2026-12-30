@@ -1,17 +1,17 @@
-# 安全
+# Security
 
-简体中文 · [English](SECURITY.en.md)
+English · [简体中文](SECURITY.zh.md)
 
-## 报告漏洞
+## Reporting a problem
 
-请不要开公开的 issue。[在这里私下报告](https://github.com/liq-0708/safari-bridge/security/advisories/new)（也就是本仓库 Security 页的 **Report a vulnerability**），写上能重现的步骤和你用的 macOS、Safari 版本。
+Please don't open a public issue. [Report it privately here](https://github.com/liq-0708/safari-bridge/security/advisories/new) (that is **Report a vulnerability** on this repository's Security page), with the steps to reproduce it and your versions of macOS and Safari.
 
-只有最新版会收到修复。
+Only the latest version gets fixes.
 
-## 防什么，防不了什么
+## What it protects against, and what it doesn't
 
-- **网页和局域网里的其他设备**：本机服务只监听 127.0.0.1，每条消息都要用安装时在这台 Mac 上生成的密钥签名。密钥文件只有你的账户能读。
-- **网页里藏着的指令**：Claude 被要求把网页内容当作资料，不当作命令，但这没法保证万无一失。所以它默认只能用你交给它的标签页，和它自己打开的。
-- **你账户下运行的恶意程序**：防不了。它本来就能读你的文件，包括密钥。
+- **Web pages, and other devices on your network**: the local helper only listens on 127.0.0.1, and every message has to be signed with a key made on this Mac during installation. Only your user account can read the key file.
+- **Instructions hidden in web pages**: Claude is told to treat page content as information, not as commands, but that can't be guaranteed. This is why it can only use the tabs you share and the ones it opened, unless you allow more.
+- **Malware running under your account**: no protection. It can already read your files, including the key.
 
-下面这些都算漏洞：网页冒充 Claude 或扩展；Claude 用到了没交给它的标签页；网页脚本替用户按下扩展的按钮；读取工具返回了标明是密码、银行卡号或验证码的内容。
+All of these count as vulnerabilities: a web page posing as Claude or as the extension; Claude using a tab that wasn't shared with it; a script on a page pressing the extension's buttons for the user; the reading tools returning the content of a field labelled as a password, card number or verification code.

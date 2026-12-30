@@ -126,8 +126,8 @@ n=1
 if [ -z "$IDENTITY" ]; then
   say "$n. Safari → 设置 → 高级，打开「显示网页开发者功能」；再到 设置 → 开发者，勾选「允许未签名的扩展」。" \
     "$n. Safari → Settings → Advanced: turn on 'Show features for web developers'. Then Settings → Developer: tick 'Allow unsigned extensions'."
-  say "   （每次退出 Safari 后都要重新勾选。想一劳永逸，看 README 的「免去每次勾选」。）" \
-    "   (Safari forgets this whenever it quits. README.en.md says how to avoid that, under 'Tick it only once'.)"
+  say "   （每次退出 Safari 后都要重新勾选。想一劳永逸，看 README.zh.md 的「免去每次勾选」。）" \
+    "   (Safari forgets this whenever it quits. README.md says how to avoid that, under 'Tick it only once'.)"
   n=$((n + 1))
 fi
 say "$n. Safari → 设置 → 扩展，勾选 Safari Bridge，并允许它访问网站。" "$n. Safari → Settings → Extensions: tick Safari Bridge and allow it on websites."

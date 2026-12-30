@@ -7,8 +7,8 @@ const root = path.join(__dirname, "..");
 const file = (name) => "file://" + path.join(root, name);
 const icon = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#3558c9"/><path d="M4 11 8 4l4 7z" fill="#fff"/></svg>');
 const LANGUAGES = [
-  { locale: "zh", demo: "demo.html", ending: "", title: "周末去杭州的三天行程安排 — 旅行笔记" },
-  { locale: "en", demo: "demo.en.html", ending: ".en", title: "Three days in Lisbon — Travel Notes" },
+  { locale: "en", demo: "demo.html", ending: "", title: "Three days in Lisbon — Travel Notes" },
+  { locale: "zh", demo: "demo.zh.html", ending: ".zh", title: "周末去杭州的三天行程安排 — 旅行笔记" },
 ];
 
 async function draw(browser, { locale, demo, ending, title }) {

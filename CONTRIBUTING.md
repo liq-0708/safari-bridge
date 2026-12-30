@@ -1,45 +1,45 @@
-# 参与开发
+# Contributing
 
-简体中文 · [English](CONTRIBUTING.en.md)
+English · [简体中文](CONTRIBUTING.zh.md)
 
-欢迎用中文或英文提 issue 和 pull request。
+Issues and pull requests are welcome in English or Chinese.
 
-## 目录
+## Where things are
 
-| 位置 | 内容 |
+| Place | What it is |
 | --- | --- |
-| `extension/` | Safari 扩展：`background.js` 执行命令，`content.js` 读写网页，`popup.*` 是工具栏面板 |
-| `server/server.py` | 本机服务：一头用 MCP 接 Claude，一头用 127.0.0.1 接扩展。只用 Python 3.9 标准库 |
-| `macos/` | 装扩展用的外壳 App，和安装时用到的小工具 |
-| `design/` | 图标和插图的 SVG 原稿，以及生成图片的脚本 |
-| `tests/` | 测试 |
+| `extension/` | The Safari extension: `background.js` carries out commands, `content.js` reads and changes pages, `popup.*` is the toolbar panel |
+| `server/server.py` | The local helper: it speaks MCP to Claude and serves the extension on 127.0.0.1. Python 3.9 standard library only |
+| `macos/` | The app that carries the extension, and small tools used while installing |
+| `design/` | The SVG originals of the icon and drawings, and the scripts that turn them into pictures |
+| `tests/` | The tests |
 
-## 改完之后
+## After a change
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium
-bash tests/run.sh          # 在 Chromium 里跑完整链路
+bash tests/run.sh          # the whole chain, in Chromium
 ```
 
-- 在 Mac 上：`bash install.sh` 装上，再运行 `bash tests/mac.sh` 检查安装结果。
-- 在 Linux 上：装好 `webkit2gtk-driver` 和 `xvfb` 后，`xvfb-run -a node tests/webkit.js` 会用 WebKit 引擎跑页面脚本。
-- 改了 `design/` 里的图：`node design/render.js`。改了面板或网页提示条的样子：`node design/screenshots.js`，更新 README 的图。
+- On a Mac: install with `bash install.sh`, then check the result with `bash tests/mac.sh`.
+- On Linux: with `webkit2gtk-driver` and `xvfb` installed, `xvfb-run -a node tests/webkit.js` runs the page script in the WebKit engine.
+- After changing a drawing in `design/`: `node design/render.js`. After changing how the panel or the label on the page looks: `node design/screenshots.js`, which updates the README pictures.
 
-提 pull request 时，请写上你在哪个版本的 macOS 和 Safari 里试过。自动检查还测不到 Safari 本身，这一点很有用。
+In a pull request, please say which versions of macOS and Safari you tried it with. The automatic checks don't cover Safari itself yet, so this really helps.
 
-## 翻译
+## Translations
 
-文字都在这几个地方，照着已有的语言加一份就行：
+The texts are in these places. To add a language, copy an existing one:
 
-- 扩展：`extension/_locales/<语言>/messages.json`
-- App 窗口：`macos/<语言>.lproj/Localizable.strings`
-- 安装和卸载脚本：文字直接写在脚本里，由 `macos/language.sh` 决定用哪种语言
+- The extension: `extension/_locales/<language>/messages.json`
+- The app window: `macos/<language>.lproj/Localizable.strings`
+- The install and uninstall scripts: the texts are in the scripts, and `macos/language.sh` picks the language
 
-`node tests/texts.js` 会检查有没有漏掉的文字。改了界面文字，请把中文和英文都改掉；README 等文档也有两份（`*.md` 和 `*.en.md`）。
+`node tests/texts.js` finds missing texts. When you change a text in the interface, please change both the Chinese and the English one. The documents come in both languages too: `*.md` is English and `*.zh.md` is Chinese.
 
-## 几条约定
+## Ground rules
 
-- 不引入第三方依赖，安装时不联网。
-- 给 Claude 更多权限的改动，要让用户看得到、关得掉，并且默认关闭。
-- 密码、银行卡号和验证码的输入框，读取和填写都要跳过。
-- Safari 不把后台脚本当 UTF-8 读。源码里可以直接写中文，`macos/finish_extension.py` 会在安装时转成 `\u` 写法。
+- No third-party dependencies, and no downloads while installing.
+- Anything that gives Claude more access has to be visible to the user, easy to switch off, and off by default.
+- Reading and filling always skip fields for passwords, card numbers and verification codes.
+- Safari doesn't read background scripts as UTF-8. You can still write any character in the source: `macos/finish_extension.py` turns them into `\u` escapes while installing.
