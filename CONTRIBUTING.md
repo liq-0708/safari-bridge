@@ -22,11 +22,10 @@ bash tests/run.sh          # 在 Chromium 里跑完整链路
 ```
 
 - 在 Mac 上：`bash install.sh` 装上，再运行 `bash tests/mac.sh` 检查安装结果。
-- 在真的 Safari 里（18.4 以上）：先运行一次 `sudo safaridriver --enable`，然后 `node tests/safari.js`。它会另开一个 Safari 窗口，不碰你自己的标签页。
 - 在 Linux 上：装好 `webkit2gtk-driver` 和 `xvfb` 后，`xvfb-run -a node tests/webkit.js` 会用 WebKit 引擎跑页面脚本。
 - 改了 `design/` 里的图：`node design/render.js`。改了面板或网页提示条的样子：`node design/screenshots.js`，更新 README 的图。
 
-提 pull request 时，请写上你在哪个版本的 macOS 和 Safari 里试过。
+提 pull request 时，请写上你在哪个版本的 macOS 和 Safari 里试过。自动检查还测不到 Safari 本身，这一点很有用。
 
 ## 翻译
 

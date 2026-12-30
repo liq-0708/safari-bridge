@@ -22,11 +22,10 @@ bash tests/run.sh          # the whole chain, in Chromium
 ```
 
 - On a Mac: install with `bash install.sh`, then check the result with `bash tests/mac.sh`.
-- In real Safari (18.4 or later): run `sudo safaridriver --enable` once, then `node tests/safari.js`. It opens a Safari window of its own and leaves your tabs alone.
 - On Linux: with `webkit2gtk-driver` and `xvfb` installed, `xvfb-run -a node tests/webkit.js` runs the page script in the WebKit engine.
 - After changing a drawing in `design/`: `node design/render.js`. After changing how the panel or the label on the page looks: `node design/screenshots.js`, which updates the README pictures.
 
-In a pull request, please say which versions of macOS and Safari you tried it with.
+In a pull request, please say which versions of macOS and Safari you tried it with. The automatic checks don't cover Safari itself yet, so this really helps.
 
 ## Translations
 

@@ -15,7 +15,7 @@
 - **It only sees what you share**: by default, Claude can use the tabs you share and the ones it opened itself.
 - **Stop it at any time**: while Claude works, the page shows what it is doing, with a Stop button next to it.
 - **It leaves passwords alone**: the tools for reading and filling skip fields for passwords, card numbers and verification codes.
-- **Everything stays on your Mac**: there is no server and no tracking, and installing downloads nothing.
+- **It runs on your Mac**: there is no server in between and no tracking, and installing downloads nothing.
 
 ## How it works
 
@@ -90,7 +90,7 @@ To uninstall, do the same as for installing: type `bash ` in Terminal, drag `uni
 
 Questions and improvements are welcome. Please read [CONTRIBUTING.en.md](CONTRIBUTING.en.md) first, and report security problems privately as described in [SECURITY.en.md](SECURITY.en.md).
 
-Every commit is tested end to end in Chromium, and compiled and installed on macOS 15. Safari itself can't be tested automatically. The pictures on this page were also made with Chromium, so Safari may look slightly different.
+Every commit is tested end to end in Chromium, and compiled and installed on macOS 15. There is no automatic test in Safari itself yet. The pictures on this page were also made with Chromium, so Safari may look slightly different.
 
 ## Licence
 

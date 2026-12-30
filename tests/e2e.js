@@ -1,5 +1,5 @@
 // End-to-end test: a real MCP conversation with server/server.py, the real extension in
-// Chromium, and the pages in tests/pages. tests/safari.js does the same in Safari, on a Mac.
+// Chromium, and the pages in tests/pages.
 //   node tests/e2e.js          needs `playwright`; PYTHON=... picks the interpreter,
 //                              UI=zh runs it with the extension in Chinese
 const { chromium } = require("playwright");

@@ -90,7 +90,7 @@ Claude 能做的事：开关标签页、跳转、读网页结构和正文、查�
 
 欢迎提问题和改进，先看 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请照 [SECURITY.md](SECURITY.md) 私下报告。
 
-每次提交都会自动在 Chromium 里跑一遍完整链路，并在 macOS 15 上编译、安装一次。Safari 本身没法自动测试，README 里的图也是用 Chromium 生成的，和 Safari 里可能略有出入。
+每次提交都会自动在 Chromium 里跑一遍完整链路，并在 macOS 15 上编译、安装一次。真的 Safari 里还没有自动测试；README 里的图也是用 Chromium 生成的，和 Safari 里可能略有出入。
 
 ## 许可证
 
