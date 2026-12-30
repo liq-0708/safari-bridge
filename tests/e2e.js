@@ -1,89 +1,33 @@
 // End-to-end test: a real MCP conversation with server/server.py, the real extension in
-// Chromium (Playwright can't load extensions into Safari), and the pages in tests/pages.
-//   node tests/e2e.js          needs `playwright`; PYTHON=... picks the interpreter
+// Chromium, and the pages in tests/pages. tests/safari.js does the same in Safari, on a Mac.
+//   node tests/e2e.js          needs `playwright`; PYTHON=... picks the interpreter,
+//                              UI=zh runs it with the extension in Chinese
 const { chromium } = require("playwright");
-const { spawn, execFileSync } = require("child_process");
 const assert = require("assert/strict");
 const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
-const net = require("net");
-const os = require("os");
 const path = require("path");
+const { sleep, Client, pair, serve, runner, textsIn, refIn, stopButtonSpot } = require("./common.js");
 
-const ROOT = path.join(__dirname, "..");
-const PYTHON = process.env.PYTHON || "python3";
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-
-class Client {
-  static wake = "/bin/true";      // stands in for `open -a Safari`
-  constructor(config) {
-    this.child = spawn(PYTHON, [path.join(ROOT, "server/server.py")], { env: { ...process.env, SAFARI_BRIDGE_CONFIG: config, SAFARI_BRIDGE_WAKE: Client.wake } });
-    this.next = 1; this.pending = new Map(); this.stderr = "";
-    let rest = "";
-    this.child.stdout.setEncoding("utf8").on("data", (chunk) => {
-      const lines = (rest + chunk).split("\n"); rest = lines.pop();
-      for (const line of lines) { const m = JSON.parse(line); this.pending.get(m.id)?.(m); this.pending.delete(m.id); }
-    });
-    this.child.stderr.setEncoding("utf8").on("data", (chunk) => { this.stderr += chunk; });
-  }
-  send(method, params) { const id = this.next++; this.child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n"); return new Promise((done) => this.pending.set(id, done)); }
-  async start() {
-    const { result } = await this.send("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } });
-    this.child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-    return result;
-  }
-  async raw(name, args = {}) { const m = await this.send("tools/call", { name, arguments: args }); assert(m.result, JSON.stringify(m)); return m.result; }
-  async ok(name, args) { const r = await this.raw(name, args); assert(!r.isError, `${name}: ${r.content[0].text}`); return r.content.at(-1).text; }
-  async fails(name, args, pattern) { const r = await this.raw(name, args); assert(r.isError, `${name} should have failed, said: ${r.content[0]?.text}`); assert.match(r.content[0].text, pattern); return r.content[0].text; }
-}
-
-const freePort = () => new Promise((done) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
+const UI = process.env.UI || "en";
+const says = textsIn(UI);
 
 (async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "bridge-"));
-  const port = await freePort();
-  const token = crypto.randomBytes(32).toString("hex");
-  const config = path.join(work, "config.json");
-  fs.writeFileSync(config, JSON.stringify({ port, token }));
-  const extension = path.join(work, "extension");
-  fs.cpSync(path.join(ROOT, "extension"), extension, { recursive: true });
-  execFileSync(PYTHON, [path.join(ROOT, "macos/finish_extension.py"), extension, config]);      // as install.sh does
+  const { work, port, token, config, extension } = await pair();
   const manifest = JSON.parse(fs.readFileSync(path.join(extension, "manifest.json")));
   manifest.background = { service_worker: "background.js" };       // Chromium's spelling
   fs.writeFileSync(path.join(extension, "manifest.json"), JSON.stringify(manifest));
-
-  const site = http.createServer((req, res) => {
-    const file = path.join(__dirname, "pages", path.basename(new URL(req.url, "http://x").pathname));
-    fs.readFile(file, (error, data) => { res.writeHead(error ? 404 : 200, { "Content-Type": "text/html; charset=utf-8" }); res.end(data); });
-  }).listen(0);
-  await new Promise((done) => site.once("listening", done));
-  const home = `http://localhost:${site.address().port}`;
+  const { site, home } = await serve();
 
   const claude = new Client(config);
   const browser = await chromium.launchPersistentContext(path.join(work, "profile"), {
     channel: "chromium", viewport: { width: 1100, height: 800 }, deviceScaleFactor: 2,
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    env: { ...process.env, LANGUAGE: UI === "zh" ? "zh_CN" : UI },
   });
-  let count = 0, failed = 0;
-  const only = process.env.ONLY?.split(",");
-  const test = async (name, body) => {
-    if (only && !only.some((part) => name.includes(part))) return;
-    count++;
-    try { await body(); console.log("ok   ", name); } catch (error) { failed++; process.exitCode = 1; console.log("FAIL ", name, "\n      ", (error.stack || String(error)).split("\n").slice(0, 9).join("\n       ")); }
-  };
-  // The label sits in a closed shadow root. Walk right from the middle: its last pixels are the button.
-  const stopButton = (target) => target.evaluate(() => {
-    for (let y = innerHeight - 5; y > innerHeight - 90; y -= 5) {
-      let x = innerWidth / 2;
-      const host = document.elementFromPoint(x, y);
-      if (host?.parentElement !== document.documentElement || host === document.body) continue;
-      while (document.elementFromPoint(x + 1, y) === host) x++;
-      return { x: x - 30, y: y - 12 };
-    }
-    return null;
-  });
-  const refIn = (text, pattern) => { const line = text.split("\n").find((l) => pattern.test(l)); assert(line, `${pattern} not in:\n${text}`); return line.match(/\[([a-z]{4}_\d+)\]/)[1]; };
+  const { test, report } = runner();
+  const stopButton = (target) => target.evaluate(stopButtonSpot);
 
   try {
     const hello = await claude.start();
@@ -295,9 +239,11 @@ const freePort = () => new Promise((done) => { const s = net.createServer().list
       const mine = await browser.newPage(); await mine.goto(`${home}/second.html?mine`);
       const worker = browser.serviceWorkers()[0];
       const mineId = await worker.evaluate(async () => (await chrome.tabs.query({})).find((t) => t.url.includes("?mine")).id);
-      await claude.fails("read_page", { tab_id: mineId }, /not shared.*“把当前标签页交给 Claude”/);
+      await claude.fails("read_page", { tab_id: mineId }, new RegExp(`not shared.*“${says("share")}”`));
       const panel = await browser.newPage(); await panel.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
-      await panel.waitForFunction(() => document.getElementById("state").textContent === "已连接到 Claude");
+      await panel.waitForFunction((on) => document.getElementById("state").textContent === on, says("on"));
+      assert.equal(await panel.evaluate(() => [...document.querySelectorAll("[data-text]")].filter((element) => !element.textContent).length), 0, "a text is missing");
+      assert.equal(await panel.evaluate(() => document.documentElement.lang), says("lang"));
       const change = (c) => panel.evaluate((c) => chrome.runtime.sendMessage({ kind: "panel", change: c }), c);
       await change({ share: mineId });
       assert.match(await claude.ok("read_page", { tab_id: mineId }), /第二页/);
@@ -382,7 +328,7 @@ const freePort = () => new Promise((done) => { const s = net.createServer().list
   } finally {
     await browser.close(); site.close(); claude.child.kill();
     fs.rmSync(work, { recursive: true, force: true });
-    console.log(`${count - failed}/${count} passed`);
+    report();
     process.exit(process.exitCode ?? 0);
   }
 })().catch((error) => { console.error(error); process.exit(1); });

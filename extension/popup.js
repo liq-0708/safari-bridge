@@ -4,24 +4,23 @@ const $ = (id) => document.getElementById(id);
 const EVERYWHERE = { origins: ["<all_urls>"] };
 let tab = null;
 
-const STATES = {
-  on: ["on", "已连接到 Claude", "可以在 Claude 里让它操作 Safari 了。"],
-  off: ["off", "没有连上 Claude", "请打开 Claude 桌面版或 Claude Code。刚打开的话，等几秒就好。"],
-  standby: ["standby", "另一个个人资料正在使用", "Claude 现在连着你的另一个 Safari 个人资料。"],
-  refused: ["warn", "配对不匹配", "请重新运行 install.sh，然后重启 Claude 和 Safari。"],
-  unpaired: ["warn", "还没有配对", "这个副本不是 install.sh 装的。请运行 install.sh。"],
-  paused: ["paused", "已暂停", "Claude 现在不能操作 Safari。"],
-};
+// Texts are in _locales. Every state has a title and a hint there: "on" and "on_hint", and so on.
+const say = (key) => api.i18n.getMessage(key);
+document.documentElement.lang = say("lang");
+for (const element of document.querySelectorAll("[data-text]")) element.textContent = say(element.dataset.text);
+
+// What the drawing and the colours show for each state.
+const LOOKS = { on: "on", off: "off", standby: "standby", refused: "warn", unpaired: "warn", paused: "paused" };
 
 async function refresh(change = {}) {
   const status = await api.runtime.sendMessage({ kind: "panel", change }).catch(() => null);
   if (!status) return;
-  const [state, title, hint] = STATES[status.paused ? "paused" : status.link] ?? STATES.off;
-  document.body.dataset.state = state;
-  $("state").textContent = title;
-  $("hint").textContent = hint;
+  const state = status.paused ? "paused" : status.link in LOOKS ? status.link : "off";
+  document.body.dataset.state = LOOKS[state];
+  $("state").textContent = say(state);
+  $("hint").textContent = say(`${state}_hint`);
 
-  $("pause").textContent = status.paused ? "继续，让 Claude 接着用" : "暂停";
+  $("pause").textContent = say(status.paused ? "resume" : "pause");
   $("pause").onclick = () => refresh({ paused: !status.paused });
   $("claim").hidden = status.link !== "standby";
   // One filled button at a time: whatever helps most right now.
@@ -33,10 +32,10 @@ async function refresh(change = {}) {
   if (tab) {
     const given = status.tabs.shared.includes(tab.id) || status.tabs.opened.includes(tab.id);
     const isWeb = !tab.url || /^https?:/.test(tab.url);
-    $("title").textContent = tab.title || "（没有标题）";
+    $("title").textContent = tab.title || say("no_title");
     $("host").textContent = isWeb && tab.url ? new URL(tab.url).host : "";
     $("given").hidden = !isWeb || !(given || status.allTabs);
-    $("share").textContent = !isWeb ? "这一页不是网页，扩展用不了" : status.allTabs ? "Claude 可以使用这一页" : given ? "收回这个标签页" : "把当前标签页交给 Claude";
+    $("share").textContent = say(!isWeb ? "not_a_website" : status.allTabs ? "shared_by_all" : given ? "unshare" : "share");
     $("share").disabled = !isWeb || status.allTabs;
     $("share").classList.toggle("primary", sharing && !given && !status.allTabs && isWeb);
     $("share").onclick = () => refresh(given ? { unshare: tab.id } : { share: tab.id });

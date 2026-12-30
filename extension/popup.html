@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <title>Safari Bridge</title>
@@ -29,7 +29,7 @@
 
   <main>
     <header role="status">
-      <h1 id="state">正在检查…</h1>
+      <h1 id="state" data-text="checking"></h1>
       <p id="hint"></p>
     </header>
 
@@ -40,20 +40,20 @@
           <p id="title"></p>
           <p id="host"></p>
         </div>
-        <span id="given" hidden>已交给 Claude</span>
+        <span id="given" data-text="shared" hidden></span>
       </div>
-      <button id="share" class="primary">把当前标签页交给 Claude</button>
+      <button id="share" class="primary" data-text="share"></button>
     </section>
 
     <label class="card row" for="all">
-      <span>允许使用所有标签页<small>关闭时，Claude 只能用你交给它的，和它自己打开的</small></span>
+      <span><span data-text="all_tabs"></span><small data-text="all_tabs_hint"></small></span>
       <input id="all" type="checkbox" role="switch">
     </label>
 
     <footer>
-      <button id="access" hidden>允许扩展访问网站</button>
-      <button id="claim" hidden>改用这个 Safari 个人资料</button>
-      <button id="pause">暂停</button>
+      <button id="access" data-text="access" hidden></button>
+      <button id="claim" data-text="claim" hidden></button>
+      <button id="pause" data-text="pause"></button>
     </footer>
   </main>
   <script src="popup.js"></script>

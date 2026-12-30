@@ -9,6 +9,7 @@ import shutil
 import sys
 
 KEY = "safari-bridge"
+ZH = os.environ.get("BRIDGE_LANG") == "zh"
 action, path = sys.argv[1:3]
 
 try:
@@ -21,7 +22,8 @@ try:
     if not isinstance(config, dict) or not isinstance(config.get("mcpServers", {}), dict):
         raise ValueError("unexpected structure")
 except ValueError as error:
-    print("Claude 桌面版的配置文件读不懂（%s），没有改动它：%s" % (error, path))
+    print(("Claude 桌面版的配置文件读不懂（%s），没有改动它：%s" if ZH else
+           "Can't make sense of Claude Desktop's settings file (%s), so it was left alone: %s") % (error, path))
     sys.exit(1)
 
 servers = dict(config.get("mcpServers", {}))
@@ -40,4 +42,7 @@ if servers != config.get("mcpServers", {}):
         json.dump(config, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
     os.replace(path + ".new", path)
-print("已接到 Claude 桌面版。" if action == "add" else "已从 Claude 桌面版移除。")
+if action == "add":
+    print("已接到 Claude 桌面版。" if ZH else "Connected to Claude Desktop.")
+else:
+    print("已从 Claude 桌面版移除。" if ZH else "Removed from Claude Desktop.")

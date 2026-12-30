@@ -40,7 +40,7 @@ jobs:
         if: always()
         with:
           name: app-window-${{ matrix.os }}
-          path: app-window.png
+          path: app-window-*.png
           if-no-files-found: warn
       - name: Uninstall
         run: |

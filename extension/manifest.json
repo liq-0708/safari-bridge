@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Safari Bridge",
-  "description": "让这台 Mac 上的 Claude 操作你交给它的 Safari 标签页。",
+  "description": "__MSG_description__",
+  "default_locale": "en",
   "version": "1.0.0",
   "icons": {
     "48": "images/icon-48.png",

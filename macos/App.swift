@@ -6,17 +6,20 @@ import SafariServices
 let extensionID = "local.safari-bridge.app.Extension"
 let windowWidth: CGFloat = 440
 
+/// A text from <language>.lproj/Localizable.strings.
+func say(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
 /// One line of the setup list: a number that turns into a check mark once the step is done.
 final class StepView: NSStackView {
     private let mark = NSImageView()
     private let number: Int
 
-    init(_ number: Int, _ title: String, _ hint: String) {
+    init(_ number: Int, _ name: String) {
         self.number = number
         super.init(frame: .zero)
-        let titleLabel = NSTextField(labelWithString: title)
+        let titleLabel = NSTextField(labelWithString: say(name))
         titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        let hintLabel = NSTextField(wrappingLabelWithString: hint)
+        let hintLabel = NSTextField(wrappingLabelWithString: say(name + ".hint"))
         hintLabel.font = .systemFont(ofSize: 12)
         hintLabel.textColor = .secondaryLabelColor
         hintLabel.isSelectable = false
@@ -33,27 +36,27 @@ final class StepView: NSStackView {
         spacing = 12
         addArrangedSubview(mark)
         addArrangedSubview(texts)
-        done = false
+        showMark()
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    var done = false {
-        didSet {
-            mark.image = NSImage(systemSymbolName: done ? "checkmark.circle.fill" : "\(number).circle",
-                                 accessibilityDescription: done ? "已完成" : "第 \(number) 步")
-            mark.contentTintColor = done ? .systemGreen : .secondaryLabelColor
-        }
+    var done = false { didSet { showMark() } }
+
+    private func showMark() {
+        mark.image = NSImage(systemSymbolName: done ? "checkmark.circle.fill" : "\(number).circle",
+                             accessibilityDescription: done ? say("done") : String(format: say("step"), number))
+        mark.contentTintColor = done ? .systemGreen : .secondaryLabelColor
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let banner = NSImageView()
-    private let headline = NSTextField(labelWithString: "正在检查扩展…")
+    private let headline = NSTextField(labelWithString: say("checking"))
     private let detail = NSTextField(wrappingLabelWithString: " ")
-    private let recognised = StepView(1, "让 Safari 认出扩展", "Safari 设置 → 开发者，勾选「允许未签名的扩展」。用开发证书签名的不用做这一步。")
-    private let enabled = StepView(2, "启用 Safari Bridge", "Safari 设置 → 扩展，勾选它，并允许它访问网站。")
-    private let restart = StepView(3, "重新打开 Claude", "按 ⌘Q 完全退出 Claude 再打开；Claude Code 则开一个新会话。")
+    private let recognised = StepView(1, "recognise")
+    private let enabled = StepView(2, "enable")
+    private let restart = StepView(3, "restart")
     private var window: NSWindow?
     private var timer: Timer?
 
@@ -67,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         detail.isSelectable = false
         detail.preferredMaxLayoutWidth = windowWidth - 56
 
-        let open = NSButton(title: "打开 Safari 扩展设置", target: self, action: #selector(openSettings))
+        let open = NSButton(title: say("settings"), target: self, action: #selector(openSettings))
         open.keyEquivalent = "\r"
         open.controlSize = .large
 
@@ -126,9 +129,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeMenu() -> NSMenu {
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "退出 Safari Bridge", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let windowMenu = NSMenu(title: "窗口")
-        windowMenu.addItem(withTitle: "关闭", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        appMenu.addItem(withTitle: say("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let windowMenu = NSMenu(title: say("menu.window"))
+        windowMenu.addItem(withTitle: say("menu.close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let menu = NSMenu()
         for submenu in [appMenu, windowMenu] {
             let item = NSMenuItem()
@@ -150,17 +153,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recognised.done = isEnabled != nil
         enabled.done = isEnabled == true
         banner.image = picture(isEnabled == true ? "banner-on" : "banner-off")
-        switch isEnabled {
-        case .some(true):
-            headline.stringValue = "扩展已启用"
-            detail.stringValue = "重新打开 Claude 就能用了，这个窗口可以关掉。"
-        case .some(false):
-            headline.stringValue = "还差一步启用"
-            detail.stringValue = "点下面的按钮，在列表里勾选 Safari Bridge。"
-        case .none:
-            headline.stringValue = "Safari 还没认出扩展"
-            detail.stringValue = "照下面的步骤做一遍，这里会自动更新。"
-        }
+        let state = isEnabled == nil ? "unknown" : isEnabled == true ? "on" : "off"
+        headline.stringValue = say(state)
+        detail.stringValue = say(state + ".hint")
     }
 
     @objc private func openSettings() {

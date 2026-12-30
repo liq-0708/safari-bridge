@@ -1,0 +1,6 @@
+/* The made-up web page in the README pictures. */
+* { box-sizing: border-box; margin: 0 }
+body { font: 15px/1.7 -apple-system, system-ui, sans-serif; color: #23282b; background: #fff }
+nav { display: flex; gap: 26px; padding: 18px 56px; border-bottom: 1px solid #eceff1; color: #6b7479; font-size: 13px } nav b { color: #23282b; margin-right: auto }
+article { padding: 34px 56px; width: 600px } h1 { font-size: 28px; line-height: 1.35; letter-spacing: -.01em } .by { color: #7c868b; font-size: 13px; margin: 8px 0 22px }
+h2 { font-size: 17px; margin: 20px 0 4px } form { display: flex; gap: 10px; margin-top: 24px } input { flex: 1; padding: 9px 12px; border: 1px solid #d5dbde; border-radius: 8px; font: inherit } form button { padding: 9px 18px; border: 0; border-radius: 8px; background: #3558c9; color: #fff; font: inherit; font-weight: 600 }

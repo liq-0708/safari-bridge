@@ -7,6 +7,7 @@ const api = globalThis.browser ?? globalThis.chrome;
 const { port: PORT, token: TOKEN } = globalThis.BRIDGE_CONFIG;
 const BASE = `http://127.0.0.1:${PORT}`;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const say = (key) => api.i18n.getMessage(key);       // a text from _locales, in the user's language
 const within = (promise, ms, message) => {
   let timer;
   return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(message)), ms); })])
@@ -151,7 +152,7 @@ async function closeWakePages() {
 async function useTab(id) {
   const tab = await api.tabs.get(id).catch(() => null);
   if (!tab) throw new Error(`Tab ${id} does not exist any more. Call tabs_list.`);
-  if (!mayUse(id)) throw new Error(`The user has not shared tab ${id} with you. Ask them to open it, click the Safari Bridge icon in Safari's toolbar and choose “把当前标签页交给 Claude”, or open the page yourself with tab_open.`);
+  if (!mayUse(id)) throw new Error(`The user has not shared tab ${id} with you. Ask them to open it, click the Safari Bridge icon in Safari's toolbar and choose “${say("share")}”, or open the page yourself with tab_open.`);
   return tab;
 }
 
@@ -197,14 +198,14 @@ const loaded = ({ tab, slow, closed }) => closed ? "The tab was closed." : label
 // --- Talking to a page --------------------------------------------------------------------
 
 async function explain(tab, error) {
-  const text = error?.message ?? String(error);
+  const reason = error?.message ?? String(error);
   if (tab.url && !/^https?:/.test(tab.url)) return new Error("Extensions can't work on this page (a start page, Safari page, file or PDF). Navigate to a website first.");
   let allowed = true;
   try { if (tab.url) allowed = await api.permissions.contains({ origins: [`${new URL(tab.url).origin}/*`] }); } catch { /* unknown */ }
-  if (!allowed || !tab.url || /permission|access|not allowed|cannot be scripted/i.test(text)) {
-    return new Error("Safari has not allowed the extension on this site yet. Ask the user to click the Safari Bridge icon in Safari's toolbar on this page and allow access (“总是允许”), then try again. " + `(${text})`);
+  if (!allowed || !tab.url || /permission|access|not allowed|cannot be scripted/i.test(reason)) {
+    return new Error(`Safari has not allowed the extension on this site yet. Ask the user to click the Safari Bridge icon in Safari's toolbar on this page and allow access (“${say("always_allow")}”), then try again. (${reason})`);
   }
-  return new Error(`The page could not be reached: ${text}`);
+  return new Error(`The page could not be reached: ${reason}`);
 }
 
 /** Put content.js into the tab (it ignores a second copy) and list its frames, top one first. */
@@ -238,13 +239,13 @@ async function ask(tabId, frameId, action, args, timeout = 15000) {
   return reply.data;
 }
 
-// What the label on the page says while each tool runs.
+// What the label on the page says while each tool runs: the names of texts in _locales.
 const DOING = {
-  read_page: "正在阅读", get_page_text: "正在阅读", find: "正在查找", screenshot: "正在看这一页", click: "正在点击", type_text: "正在输入", fill: "正在填写",
-  press_key: "正在按键", scroll: "正在滚动", wait_for: "正在等待", run_javascript: "正在运行脚本", navigate: "刚打开这一页", tab_open: "刚打开这一页",
+  read_page: "doing_read", get_page_text: "doing_read", find: "doing_find", screenshot: "doing_look", click: "doing_click", type_text: "doing_type", fill: "doing_fill",
+  press_key: "doing_key", scroll: "doing_scroll", wait_for: "doing_wait", run_javascript: "doing_script", navigate: "doing_open", tab_open: "doing_open",
 };
 const doing = new Map();        // tab id -> tool that runs there now
-const overlay = (tabId, show) => within(api.tabs.sendMessage(tabId, { kind: "page", action: "overlay", args: { show, doing: DOING[doing.get(tabId)] } }, { frameId: 0 }), 1000, "").catch(() => {});
+const overlay = (tabId, show) => within(api.tabs.sendMessage(tabId, { kind: "page", action: "overlay", args: { show, says: say(DOING[doing.get(tabId)] ?? "doing") } }, { frameId: 0 }), 1000, "").catch(() => {});
 
 async function frameOf(frames, ref) {
   const tag = String(ref).split("_")[0];
@@ -292,7 +293,7 @@ const tools = {
     const front = all.find((tab) => tab.active && !mayUse(tab.id));
     const lines = mine.map((tab) => `${label(tab)}${tab.active ? " (showing)" : ""}${tabs.opened.includes(tab.id) ? " (opened by you)" : ""}`);
     if (!mine.length) lines.push("You have no tabs yet. Open one with tab_open.");
-    if (rest) lines.push(`${rest} more tab(s) are the user's own and not shared with you.${front ? " To work on the page the user is looking at, ask them to click the Safari Bridge icon in Safari's toolbar and choose “把当前标签页交给 Claude”." : ""}`);
+    if (rest) lines.push(`${rest} more tab(s) are the user's own and not shared with you.${front ? ` To work on the page the user is looking at, ask them to click the Safari Bridge icon in Safari's toolbar and choose “${say("share")}”.` : ""}`);
     return { text: lines.join("\n") };
   },
 

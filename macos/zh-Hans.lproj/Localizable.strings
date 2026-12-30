@@ -1,0 +1,22 @@
+/* App 窗口。每一步的说明，名字是这一步的名字加 “.hint”。 */
+"checking" = "正在检查扩展…";
+"unknown" = "Safari 还没认出扩展";
+"unknown.hint" = "照下面的步骤做一遍，这里会自动更新。";
+"off" = "还差一步启用";
+"off.hint" = "点下面的按钮，在列表里勾选 Safari Bridge。";
+"on" = "扩展已启用";
+"on.hint" = "重新打开 Claude 就能用了，这个窗口可以关掉。";
+
+"recognise" = "让 Safari 认出扩展";
+"recognise.hint" = "Safari 设置 → 开发者，勾选「允许未签名的扩展」。用开发证书签名的不用做这一步。";
+"enable" = "启用 Safari Bridge";
+"enable.hint" = "Safari 设置 → 扩展，勾选它，并允许它访问网站。";
+"restart" = "重新打开 Claude";
+"restart.hint" = "按 ⌘Q 完全退出 Claude 再打开；Claude Code 则开一个新会话。";
+"settings" = "打开 Safari 扩展设置";
+
+"done" = "已完成";
+"step" = "第 %ld 步";
+"menu.quit" = "退出 Safari Bridge";
+"menu.window" = "窗口";
+"menu.close" = "关闭";

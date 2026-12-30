@@ -8,7 +8,7 @@ APPEX="$APP/Contents/PlugIns/Safari Bridge Extension.appex"
 SUPPORT="$HOME/Library/Application Support/Safari Bridge"
 
 echo "== files"
-plutil -lint "$APP/Contents/Info.plist" "$APPEX/Contents/Info.plist"
+plutil -lint "$APP/Contents/Info.plist" "$APPEX/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/Localizable.strings
 file "$APP/Contents/MacOS/Safari Bridge" "$APPEX/Contents/MacOS/Safari Bridge Extension"
 test -s "$APP/Contents/Resources/AppIcon.icns"
 test -s "$APP/Contents/Resources/banner-on.png"
@@ -43,8 +43,14 @@ replies = {r.get("id"): r for r in map(json.loads, sys.stdin)}
 assert replies[1]["result"]["serverInfo"], replies
 print(len(replies[2]["result"]["tools"]), "tools")'
 
-echo "== window"
-open "$APP"
-sleep 5
-pgrep -lf "Safari Bridge.app/Contents/MacOS"
-screencapture -x app-window.png || echo "no screenshot"
+echo "== window, in both languages"
+for language in en zh-Hans; do
+  pkill -f "Safari Bridge.app/Contents/MacOS" && sleep 1
+  open "$APP" --args -AppleLanguages "($language)"
+  sleep 4
+  pgrep -f "Safari Bridge.app/Contents/MacOS/Safari Bridge" >/dev/null
+  # Reading another app's window needs the Accessibility permission. Without it, look at the picture.
+  text=$(osascript -e 'with timeout of 10 seconds' -e 'tell application "System Events" to tell process "Safari Bridge" to get value of static texts of window 1' -e 'end timeout' 2>&1) || true
+  echo "$language: $text"
+  screencapture -x "app-window-$language.png" || echo "no screenshot"
+done

@@ -1,0 +1,22 @@
+/* The app window. A step's explanation has the step's name plus ".hint". */
+"checking" = "Checking the extension…";
+"unknown" = "Safari doesn't know the extension yet";
+"unknown.hint" = "Follow the steps below. This window updates by itself.";
+"off" = "One step to go";
+"off.hint" = "Press the button below and tick Safari Bridge in the list.";
+"on" = "The extension is on";
+"on.hint" = "Restart Claude and it's ready. You can close this window.";
+
+"recognise" = "Let Safari accept the extension";
+"recognise.hint" = "Safari Settings → Developer: tick “Allow unsigned extensions”. Not needed if you signed with a developer certificate.";
+"enable" = "Turn on Safari Bridge";
+"enable.hint" = "Safari Settings → Extensions: tick it and allow it on websites.";
+"restart" = "Restart Claude";
+"restart.hint" = "Quit Claude with ⌘Q and open it again. In Claude Code, start a new session.";
+"settings" = "Open Safari Extension Settings";
+
+"done" = "Done";
+"step" = "Step %ld";
+"menu.quit" = "Quit Safari Bridge";
+"menu.window" = "Window";
+"menu.close" = "Close";

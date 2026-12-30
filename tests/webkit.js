@@ -23,6 +23,7 @@ const call = (method, url, body) => new Promise((done, fail) => {
   const home = `http://localhost:${site.address().port}`;
   const driver = spawn("WebKitWebDriver", [`--port=${PORT}`], { stdio: "ignore", env: { ...process.env, WEBKIT_DISABLE_COMPOSITING_MODE: "1", LIBGL_ALWAYS_SOFTWARE: "1" } });
   let session, failed = 0, count = 0;
+  const messages = fs.readFileSync(path.join(__dirname, "../extension/_locales/zh/messages.json"), "utf8");
   try {
     for (let i = 0; i < 50; i++) { try { await call("GET", "/status"); break; } catch { await sleep(100); } }
     const { sessionId, capabilities } = await call("POST", "/session", { capabilities: { alwaysMatch: { "webkitgtk:browserOptions": { binary: "/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser", args: ["--automation"] } } } });
@@ -33,7 +34,7 @@ const call = (method, url, body) => new Promise((done, fail) => {
     const later = async (script, ...args) => { const r = await call("POST", `${session}/execute/async`, { script, args }); return r; };
     const load = async (page) => {
       await call("POST", `${session}/url`, { url: `${home}/${page}` });
-      await js(`window.chrome = { runtime: { id: "x", onMessage: { addListener(f) { window.__ask = f; } }, sendMessage(m) { window.__sent = m; } } };\n${fs.readFileSync(path.join(__dirname, "../extension/content.js"), "utf8")}`);
+      await js(`window.chrome = { i18n: { getMessage: (key) => (${messages})[key]?.message ?? "" }, runtime: { id: "x", onMessage: { addListener(f) { window.__ask = f; } }, sendMessage(m) { window.__sent = m; } } };\n${fs.readFileSync(path.join(__dirname, "../extension/content.js"), "utf8")}`);
     };
     const act = async (action, args = {}) => { const r = await later(`const done = arguments[2]; window.__ask({ kind: "page", action: arguments[0], args: arguments[1] }, { id: "x" }, done);`, action, args); if (!r.ok) throw new Error(r.error); return r.data; };
     const test = async (name, body) => { count++; try { await body(); console.log("ok   ", name); } catch (e) { failed++; console.log("FAIL ", name, "\n      ", (e.stack || String(e)).split("\n").slice(0, 7).join("\n       ")); } };

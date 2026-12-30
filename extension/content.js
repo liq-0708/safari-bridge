@@ -696,7 +696,7 @@
       drawing.append(shape);
     }
     const text = make("span");
-    const stop = make("button", { type: "button", textContent: "停止" });
+    const stop = make("button", { type: "button", textContent: api.i18n.getMessage("stop") });
     // isTrusted: only the user's own click counts, so the page can't press it, nor can Claude.
     stop.addEventListener("click", (event) => {
       if (!event.isTrusted) return;
@@ -709,11 +709,11 @@
     overlay = { layer, text };
   }
 
-  function showOverlay(doing) {
+  function showOverlay(says) {
     if (!isTop || !document.documentElement) return;
     if (!overlayHost?.isConnected) buildOverlay();
     overlay.layer.classList.remove("leaving");
-    overlay.text.textContent = `Claude ${doing || "正在使用这一页"}`;
+    overlay.text.textContent = says;
     clearTimeout(overlayTimer);
     overlayTimer = setTimeout(() => {
       overlay.layer.classList.add("leaving");
@@ -749,7 +749,7 @@
       return { iframe: el?.tagName === "IFRAME", here: document.hasFocus() || (!!el && el !== document.body && el.tagName !== "IFRAME") };
     },
     has: ({ text }) => ({ has: clean(document.body?.innerText).toLowerCase().includes(clean(text).toLowerCase()) }),
-    overlay: ({ show, doing }) => { show ? showOverlay(doing) : hideOverlay(); return {}; },
+    overlay: ({ show, says }) => { show ? showOverlay(says) : hideOverlay(); return {}; },
     history: ({ by }) => { setTimeout(() => history.go(by)); return {}; },
     view: () => ({ width: innerWidth, height: innerHeight }),
   };
